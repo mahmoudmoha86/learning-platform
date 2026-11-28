@@ -65,7 +65,7 @@ function footer() {
   <div class="soc">${Object.keys(socialIcons).filter(k => so[k]).map(k => `<a href="${esc(so[k])}" target="_blank" rel="noopener">${socialIcons[k]}</a>`).join('')}</div></div>
   <div><h4>روابط سريعة</h4><a href="#/courses">الكورسات</a><a href="#/instructors">المدرسون</a><a href="#/about">عن المنصة</a><a href="#/faq">الأسئلة الشائعة</a><a href="#/contact">اتصل بنا</a></div>
   <div><h4>قانوني</h4><a href="#/terms">الشروط والأحكام</a><a href="#/privacy">سياسة الخصوصية</a></div>
-  <div><h4>تواصل معنا</h4>${c.email ? `<span>✉️ ${esc(c.email)}</span>` : ''}${c.phone ? `<span>📞 ${esc(c.phone)}</span>` : ''}${c.address ? `<span>📍 ${esc(c.address)}</span>` : ''}${c.hours ? `<span>🕘 ${esc(c.hours)}</span>` : ''}</div></div>
+  <div><h4>تواصل معنا</h4>${c.email ? `<span>✉️ ${esc(c.email)}</span>` : ''}${c.phone ? `<span>📞 <span dir="ltr">${esc(c.phone)}</span></span>` : ''}${c.whatsapp ? `<span>💬 <a href="https://wa.me/${esc(String(c.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener" style="color:inherit">واتساب</a></span>` : ''}${(() => { const t = String(c.telegram || '').trim(); return t ? `<span>✈️ <a href="${esc(/^https?:/i.test(t) ? t : 'https://t.me/' + t.replace(/^@/, ''))}" target="_blank" rel="noopener" style="color:inherit">تيليجرام</a></span>` : ''; })()}${c.address ? `<span>📍 ${esc(c.address)}</span>` : ''}${c.hours ? `<span>🕘 ${esc(c.hours)}</span>` : ''}</div></div>
   <div class="copy">${esc(S.footer_text || '')}</div>`;
 }
 function courseCard(c, extra = '', link = null) {
@@ -406,9 +406,12 @@ async function about() {
   <div class="grid">${S.vision ? `<div class="box"><div class="big">👁️</div><h3>رؤيتنا</h3><p>${esc(S.vision)}</p></div>` : ''}${S.mission ? `<div class="box"><div class="big">🎯</div><h3>رسالتنا</h3><p>${esc(S.mission)}</p></div>` : ''}<div class="box"><div class="big">📚</div><h3>${n || 0} كورس</h3><p>متاحة الآن على المنصة</p></div></div>`;
 }
 async function contact() {
-  const c = S.contact || {};
+  const c = S.contact || {}, so = S.social || {};
+  const tgr = String(c.telegram || '').trim();
+  const tgUrl = tgr ? (/^https?:/i.test(tgr) ? tgr : 'https://t.me/' + tgr.replace(/^@/, '')) : '';
+  const soc = [['facebook', 'فيسبوك', so.facebook], ['instagram', 'إنستجرام', so.instagram], ['linkedin', 'لينكدإن', so.linkedin], ['youtube', 'يوتيوب', so.youtube], ['twitter', 'تويتر', so.twitter]].filter(x => x[2]);
   app.innerHTML = `<h1>اتصل بنا</h1><div class="lay2"><div class="box"><label>الاسم</label><input id="cn"><label>البريد الإلكتروني</label><input id="ce" type="email"><label>الموضوع</label><input id="cs"><label>الرسالة</label><textarea id="cb" rows="5"></textarea><button class="btn" id="cx">إرسال</button></div>
-  <div class="box"><h3>بيانات التواصل</h3>${c.email ? `<p>✉️ ${esc(c.email)}</p>` : ''}${c.phone ? `<p>📞 ${esc(c.phone)}</p>` : ''}${c.whatsapp ? `<p><a href="https://wa.me/${esc(String(c.whatsapp).replace(/\D/g, ''))}" target="_blank">💬 واتساب</a></p>` : ''}${c.address ? `<p>📍 ${esc(c.address)}</p>` : ''}${c.hours ? `<p>🕘 ${esc(c.hours)}</p>` : ''}</div></div>`;
+  <div class="box"><h3>بيانات التواصل</h3>${c.email ? `<p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${c.phone ? `<p>📞 <a href="tel:${esc(String(c.phone).replace(/\s/g, ''))}" dir="ltr">${esc(c.phone)}</a></p>` : ''}${c.whatsapp ? `<p>💬 <a href="https://wa.me/${esc(String(c.whatsapp).replace(/\D/g, ''))}" target="_blank" rel="noopener">واتساب</a></p>` : ''}${tgUrl ? `<p>✈️ <a href="${esc(tgUrl)}" target="_blank" rel="noopener">تيليجرام</a></p>` : ''}${c.address ? `<p>📍 ${esc(c.address)}</p>` : ''}${c.hours ? `<p>🕘 ${esc(c.hours)}</p>` : ''}${soc.length ? `<p style="margin-bottom:0">${soc.map(([k, l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join(' · ')}</p>` : ''}${(!c.email && !c.phone && !c.whatsapp && !tgUrl && !c.address && !c.hours) ? '<p class="muted">لم تتم إضافة بيانات تواصل بعد.</p>' : ''}</div></div>`;
   if (me) { $('#cn').value = me.full_name || ''; $('#ce').value = me.email || ''; }
   $('#cx').onclick = async () => { if (!$('#cn').value || !$('#cb').value) return toast('اكتب الاسم والرسالة'); const { error } = await sb.from('messages').insert({ name: $('#cn').value, email: $('#ce').value, subject: $('#cs').value, body: $('#cb').value }); if (error) toast('تعذّر الإرسال'); else { toast('تم إرسال رسالتك'); $('#cb').value = ''; $('#cs').value = ''; } };
 }
