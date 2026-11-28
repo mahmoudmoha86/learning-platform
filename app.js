@@ -16,11 +16,18 @@ function coverHtml(c) {
   const col = c.color || '#24506f';
   return `<div class="cv" style="background:linear-gradient(135deg,${col},${shade(col, -40)})"><span class="cvi">${c.emoji || catIcon(c.category_id)}</span></div>`;
 }
+const TCACHE = 'tax_cache_v1';
+function taxRead() { try { const o = JSON.parse(localStorage.getItem(TCACHE) || 'null'); return o && o.cats ? o : null; } catch (e) { return null; } }
+function taxWrite() { try { localStorage.setItem(TCACHE, JSON.stringify({ cats: cats, stages: stages, grades: grades, subjects: subjects })); } catch (e) { } }
+function taxApply(o) { cats = o.cats || []; stages = o.stages || []; grades = o.grades || []; subjects = o.subjects || []; }
 async function loadMe() {
   me = await getMe();
   if (me) { try { const { count } = await sb.from('notifications').select('*', { count: 'exact', head: true }).eq('user_id', me.id).is('read_at', null); unread = count || 0; } catch (e) { unread = 0; } }
-  const { data: c } = await sb.from('categories').select('*').order('id'); cats = c || [];
-  const [a1, a2, a3] = await Promise.all([sb.from('stages').select('*').order('position'), sb.from('grades').select('*').order('position'), sb.from('subjects').select('*').order('position')]); stages = a1.data || []; grades = a2.data || []; subjects = a3.data || [];
+  const tc = taxRead();
+  if (tc) { taxApply(tc); header(); }
+  const [c1, a1, a2, a3] = await Promise.all([sb.from('categories').select('*').order('id'), sb.from('stages').select('*').order('position'), sb.from('grades').select('*').order('position'), sb.from('subjects').select('*').order('position')]);
+  if (c1.data) { cats = c1.data; stages = a1.data || []; grades = a2.data || []; subjects = a3.data || []; taxWrite(); }
+  else if (!tc) { stages = a1.data || []; grades = a2.data || []; subjects = a3.data || []; }
   header();
 }
 function header() {
@@ -656,4 +663,5 @@ async function route() {
   } catch (e) { app.innerHTML = '<p>حصل خطأ، حدّث الصفحة.</p>'; console.error(e); }
 }
 addEventListener('hashchange', route);
-(async () => { try { await loadSettings(); await loadMe(); if (me && me.suspended) { await sb.auth.signOut(); me = null; toast('هذا الحساب موقوف، تواصل مع الإدارة'); } } catch (e) { console.error(e); } footer(); header(); route(); })();
+const hasAuthToken = () => { try { return Object.keys(localStorage).some(k => k.indexOf('-auth-token') > -1); } catch (e) { return true; } };
+(async () => { const early = !hasAuthToken() && applyCachedSettings(); if (early) { footer(); header(); } try { await loadSettings(); await loadMe(); if (me && me.suspended) { await sb.auth.signOut(); me = null; toast('هذا الحساب موقوف، تواصل مع الإدارة'); } } catch (e) { console.error(e); } footer(); header(); route(); })();

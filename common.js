@@ -11,21 +11,33 @@ const ytId = u => { const m = String(u || '').trim().match(/(?:youtu\.be\/|youtu
 const emb = u => { u = String(u || '').trim(); if (!u) return ''; const id = ytId(u); if (id) return 'https://www.youtube.com/embed/' + id + '?rel=0'; const v = u.match(/vimeo\.com\/(?:video\/)?(\d+)/); return v ? 'https://player.vimeo.com/video/' + v[1] : u; };
 const vidHtml = u => { u = String(u || '').trim(); if (!u) return ''; if (/\.(mp4|webm|ogg)(\?|$)/i.test(u)) return `<video class="vid" src="${esc(u)}" controls></video>`; const id = ytId(u); return `<iframe class="vid" src="${esc(emb(u))}" title="video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p class="muted"><a href="${id ? 'https://www.youtube.com/watch?v=' + id : esc(u)}" target="_blank" rel="noopener">▶ افتح الفيديو في نافذة جديدة</a></p>`; };
 let S = {}; // site settings
-async function loadSettings() {
-  let rowSite = null, rowLand = null;
-  try {
-    const { data } = await sb.from('site_settings').select('key,value').in('key', ['site', 'landing']);
-    (data || []).forEach(r => { if (r.key === 'site') rowSite = r.value; else if (r.key === 'landing') rowLand = r.value; });
-  } catch (e) { }
-  S = rowSite || {};
+const SCACHE = 'site_cache_v1';
+function cacheRead() { try { const o = JSON.parse(localStorage.getItem(SCACHE) || 'null'); return o && o.site ? o : null; } catch (e) { return null; } }
+function cacheWrite(site, landing) { try { localStorage.setItem(SCACHE, JSON.stringify({ site: site, landing: landing })); } catch (e) { } }
+function applySite(site, land) {
+  S = site || {};
   S.contact = S.contact || {}; S.social = S.social || {}; S.tracks = S.tracks || []; S.features = S.features || [];
   const r = document.documentElement.style;
   if (S.primary) { r.setProperty('--p', S.primary); r.setProperty('--p2', shade(S.primary, -35)); }
   if (S.accent) r.setProperty('--a', S.accent);
   if (S.name) document.title = S.name;
-  LND = rowLand || null;
+  LND = land || null;
   applyDesign(LND && LND.design);
-  return S;
+}
+function applyCachedSettings() { const c = cacheRead(); if (!c) return false; applySite(c.site, c.landing); return true; }
+async function loadSettings() {
+  let rowSite = null, rowLand = null, failed = false;
+  try {
+    const { data, error } = await sb.from('site_settings').select('key,value').in('key', ['site', 'landing']);
+    if (error) failed = true;
+    (data || []).forEach(r => { if (r.key === 'site') rowSite = r.value; else if (r.key === 'landing') rowLand = r.value; });
+  } catch (e) { failed = true; }
+  if (failed) { if (!S.name) applyCachedSettings(); return false; }
+  const c = cacheRead();
+  const changed = !c || JSON.stringify(c.site) !== JSON.stringify(rowSite) || JSON.stringify(c.landing) !== JSON.stringify(rowLand);
+  applySite(rowSite, rowLand);
+  cacheWrite(rowSite, rowLand);
+  return changed;
 }
 let LND = null;
 function applyDesign(d) {
