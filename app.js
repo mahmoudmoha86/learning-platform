@@ -451,8 +451,6 @@ async function notifsPage() {
   else { const q = document.getElementById('qa'); if (q) q.innerHTML = ''; document.body.classList.remove('hasrail'); app.innerHTML = html; footer(); }
   if (nw) { await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', me.id).is('read_at', null); unread = 0; header(); }
 }
-const TK_ST = { open: 'مفتوحة', answered: 'تم الرد', closed: 'مغلقة' };
-const TK_PR = { low: 'منخفضة', normal: 'عادية', high: 'عاجلة' };
 async function supportPage(id) {
   if (needLogin()) return;
   if (!id) {

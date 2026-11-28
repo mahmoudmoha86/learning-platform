@@ -377,7 +377,6 @@ const pages = {
       } });
   }
 };
-const TK_ST = { open: 'مفتوحة', answered: 'تم الرد', closed: 'مغلقة' };
 function downloadCsv(name, header, rows) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '\uFEFF' + [header.map(q).join(','), ...rows.map(r => r.map(q).join(','))].join('\r\n');
@@ -420,7 +419,6 @@ async function reportData(kind, from, to) {
   const rows = (at || []).filter(a => a.submitted_at).filter(a => inR(a.submitted_at)).map(a => [a.profiles?.full_name || '', a.exams?.title || '', a.score, a.total, a.total ? Math.round(a.score / a.total * 100) + '%' : '-', a.passed ? 'ناجح' : 'راسب', day(a.submitted_at)]);
   return { title: 'نتائج الامتحانات', header: ['الطالب', 'الامتحان', 'الدرجة', 'من', 'النسبة', 'النتيجة', 'تاريخ التسليم'], rows };
 }
-const TK_PR = { low: 'منخفضة', normal: 'عادية', high: 'عاجلة' };
 async function ticketView(t, done) {
   const { data } = await sb.from('ticket_messages').select('*').eq('ticket_id', t.id).order('created_at');
   const body = (data || []).map(m => `<div class="box" style="margin:8px 0;${m.author_role === 'admin' ? 'border-inline-start:4px solid var(--p)' : ''}"><div class="row" style="justify-content:space-between"><b>${m.author_role === 'admin' ? 'الدعم الفني' : 'المستخدم'}</b><span class="muted">${fmtDT(m.created_at)}</span></div><p style="white-space:pre-wrap;margin:8px 0 0">${esc(m.body)}</p></div>`).join('');
