@@ -245,6 +245,10 @@ async function cert(cid) {
   <div class="row noprint" style="justify-content:center;margin-top:16px"><button class="btn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button><a class="btn o" href="#/dashboard">رجوع</a></div></div>`;
 }
 function authForm(reg) {
+  if (reg && S.registration_open === false) {
+    app.innerHTML = `<div class="afm" style="text-align:center"><div style="font-size:3rem">🔒</div><h1>التسجيل مغلق حالياً</h1><p class="muted">فتح التسجيل متوقف مؤقتًا. لو محتاج حساب، تواصل مع إدارة المنصة وهي هتعمله لك.</p><a class="btn" href="#/login">تسجيل الدخول</a><p><a href="#/contact">تواصل مع الإدارة</a></p></div>`;
+    return;
+  }
   const fl = (id, lab, type = 'text', extra = '') => `<div class="fl"><label for="${id}">${lab}</label><input id="${id}" type="${type}" ${extra}></div>`;
   const stepper = n => `<div class="stp">${['بيانات الحساب', 'نوع الحساب', 'أكمل حسابك'].map((t, i) => `<div class="${i + 1 <= n ? 'on' : ''}"><i></i><b>${t}</b></div>`).join('')}</div>`;
   if (!reg) {
@@ -587,8 +591,14 @@ function pendingTeacherPage() {
   app.innerHTML = `<div class="afm" style="text-align:center"><div style="font-size:4rem">⏳</div><h1>حسابك قيد المراجعة</h1><p class="muted">حساب المدرس بيتراجع من الإدارة قبل ما تقدر تنشر كورساتك. هنبلغك أول ما يتم القبول.</p><a class="btn big2" href="#/profile">أكمل بيانات حسابي</a></div>`;
   footer();
 }
+function maintPage() {
+  const q = document.getElementById('qa'); if (q) q.innerHTML = ''; document.body.classList.remove('hasrail');
+  app.innerHTML = `<div class="afm" style="text-align:center;max-width:560px;margin:50px auto"><div style="font-size:4rem">🔧</div><h1>${esc(S.maintenance_title || 'الموقع تحت الصيانة')}</h1><p class="muted">${esc(S.maintenance_text || 'بنعمل تحديثات سريعة، ارجع لنا بعد شوية.')}</p><a class="btn o" href="#/login">دخول</a></div>`;
+  footer();
+}
 async function route() {
   quick();
+  if (S.maintenance && !(me && (me.role === 'admin' || me.role === 'supervisor'))) return maintPage();
   const [path, q] = (location.hash.slice(1) || '/').split('?'); const p = path.split('/').filter(Boolean);
   window.scrollTo(0, 0);
   try {

@@ -5,8 +5,9 @@ const set = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).f
 async function saveS() { const { error } = await sb.from('site_settings').upsert({ key: 'site', value: S }); toast(error ? 'فشل الحفظ: ' + error.message : 'تم الحفظ ✓'); if (!error) loadSettingsTheme(); }
 function loadSettingsTheme() { const r = document.documentElement.style; if (S.primary) { r.setProperty('--p', S.primary); r.setProperty('--p2', shade(S.primary, -35)); } if (S.accent) r.setProperty('--a', S.accent); }
 
-function field(path, label, type = 'text') {
+function field(path, label, type = 'text', def) {
   const v = get(S, path) ?? '';
+  if (type === 'bool') { const on = v === '' ? !!def : (v !== false && v !== 'false'); return `<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" data-b="${path}" ${on ? 'checked' : ''} style="width:auto"> <span>${label}</span></label>`; }
   if (type === 'img') return `<div class="fld"><label>${label}</label><div class="imgf">${v ? `<img src="${esc(v)}">` : ''}<input type="file" accept="image/*" data-img="${path}" style="flex:1"><button class="btn o s" data-clr="${path}">إزالة</button></div></div>`;
   if (type === 'area') return `<div class="fld"><label>${label}</label><textarea data-p="${path}" rows="5">${esc(v)}</textarea></div>`;
   if (type === 'color') return `<div class="fld"><label>${label}</label><input type="color" data-p="${path}" value="${esc(v || '#1b5fd1')}" style="height:44px;padding:4px"></div>`;
@@ -15,6 +16,7 @@ function field(path, label, type = 'text') {
 function bindSettings(rerender) {
   $$('[data-p]').forEach(i => i.onchange = () => { set(S, i.dataset.p, i.value); saveS(); });
   $$('[data-img]').forEach(i => i.onchange = async () => { const u = await uploadImage(i.files[0], 'site'); if (u) { set(S, i.dataset.img, u); await saveS(); rerender(); } });
+  $$('[data-b]').forEach(i => i.onchange = () => { set(S, i.dataset.b, i.checked); saveS(); });
   $$('[data-clr]').forEach(b => b.onclick = async () => { set(S, b.dataset.clr, ''); await saveS(); rerender(); });
 }
 function settingsPage(title, fields, intro = '') {
@@ -168,7 +170,7 @@ const pages = {
     <p><a class="btn" href="index.html" target="_blank">فتح الموقع ↗</a></p>`;
     $$('[data-pub]').forEach(b => b.onclick = async () => { await sb.from('courses').update({ status: 'published' }).eq('id', b.dataset.pub); show('overview'); });
   },
-  general() { settingsPage('إعدادات الموقع', [['name', 'اسم المنصة'], ['tagline', 'الشعار النصي'], ['logo_url', 'اللوجو', 'img'], ['announcement', 'شريط الإعلان (اتركه فارغًا لإخفائه)'], ['primary', 'اللون الأساسي', 'color'], ['accent', 'اللون الثانوي', 'color'], ['footer_text', 'نص أسفل الصفحة']]); },
+  general() { settingsPage('إعدادات الموقع', [['name', 'اسم المنصة'], ['tagline', 'الشعار النصي'], ['logo_url', 'اللوجو', 'img'], ['announcement', 'شريط الإعلان (اتركه فارغًا لإخفائه)'], ['primary', 'اللون الأساسي', 'color'], ['accent', 'اللون الثانوي', 'color'], ['footer_text', 'نص أسفل الصفحة'], ['registration_open', 'فتح التسجيل الجديد (لو أطفيته مفيش حد يقدر يعمل حساب جديد، والإدارة تقدر تضيف)', 'bool', true], ['maintenance', 'وضع الصيانة (الزوار يشوفون صفحة صيانة، لوحة الإدارة تفضل شغالة)', 'bool', false], ['maintenance_title', 'عنوان صفحة الصيانة'], ['maintenance_text', 'نص صفحة الصيانة', 'area']]); },
   hero() { return lpPage('banners'); },
   tracks() { return lpPage('hero'); },
   features() { return lpPage('features'); },
