@@ -7,8 +7,8 @@ const catIcon = id => (cats.find(c => c.id == id) || {}).icon || '📘';
 const needLogin = () => { if (!me) { location.hash = '#/login'; return true; } };
 const stars = n => '★'.repeat(Math.round(n || 0)) + '☆'.repeat(5 - Math.round(n || 0));
 const avg = a => a.length ? a.reduce((s, x) => s + x.rating, 0) / a.length : 0;
-const img = (u, cls = '') => u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">` : '';
-const avatar = (p, size = 44) => p && p.avatar_url ? `<img class="av" style="width:${size}px;height:${size}px" src="${esc(p.avatar_url)}" alt="">` : `<span class="av ph" style="width:${size}px;height:${size}px;font-size:${size / 2.2}px">${esc((p && p.full_name || '؟').trim().charAt(0))}</span>`;
+const img = (u, cls = '') => u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : '';
+const avatar = (p, size = 44) => p && p.avatar_url ? `<img class="av" style="width:${size}px;height:${size}px" src="${esc(p.avatar_url)}" alt="" loading="lazy" decoding="async">` : `<span class="av ph" style="width:${size}px;height:${size}px;font-size:${size / 2.2}px">${esc((p && p.full_name || '؟').trim().charAt(0))}</span>`;
 const socialIcons = { facebook: '📘', youtube: '▶️', instagram: '📸', twitter: '🐦', linkedin: '💼' };
 
 function coverHtml(c) {
@@ -188,6 +188,19 @@ async function course(id) {
     const { error } = await sb.from('reviews').upsert(row); if (error) toast(error.message); else { toast('شكرًا لتقييمك'); course(id); }
   };
 }
+async function progressBulk(cids, uid) {
+  const ids = (cids || []).filter(Boolean);
+  if (!ids.length) return {};
+  const [{ data: ls }, { data: pr }] = await Promise.all([
+    sb.from('lessons').select('id,course_id').in('course_id', ids),
+    sb.from('lesson_progress').select('lesson_id').eq('student_id', uid)
+  ]);
+  const set = new Set((pr || []).map(x => x.lesson_id)); const by = {};
+  ids.forEach(id => by[id] = { total: 0, done: 0, set, pct: 0 });
+  (ls || []).forEach(l => { const b = by[l.course_id]; if (!b) return; b.total++; if (set.has(l.id)) b.done++; });
+  Object.values(by).forEach(b => b.pct = b.total ? Math.round(b.done / b.total * 100) : 0);
+  return by;
+}
 async function progress(cid, uid) {
   const { data: ls } = await sb.from('lessons').select('id').eq('course_id', cid);
   const { data: pr } = await sb.from('lesson_progress').select('lesson_id').eq('student_id', uid);
@@ -314,7 +327,8 @@ async function dashboard() {
   if (needLogin()) return;
   if (me.role !== 'student') return tPage('home');
   const { data } = await sb.from('enrollments').select('course_id,courses(*,profiles!teacher_id(full_name))').eq('student_id', me.id);
-  const rows = []; for (const e of data || []) rows.push({ c: e.courses, pg: await progress(e.course_id, me.id) });
+  const pgs = await progressBulk((data || []).map(e => e.course_id), me.id);
+  const rows = (data || []).map(e => ({ c: e.courses, pg: pgs[e.course_id] || { total: 0, done: 0, set: new Set(), pct: 0 } }));
   const { data: at } = await sb.from('quiz_attempts').select('score,total').eq('student_id', me.id);
   const done = rows.filter(r => r.pg.pct === 100 && r.pg.total).length;
   const aq = (at || []).length ? Math.round((at.reduce((s, a) => s + a.score / a.total, 0) / at.length) * 100) : 0;
@@ -473,6 +487,8 @@ function applyRoleRail(active) {
   let el = document.getElementById('qa'); if (!el) { el = document.createElement('div'); el.id = 'qa'; document.body.appendChild(el); }
   let r = $('#rail'); if (!r) { el.innerHTML = '<nav class="rail" id="rail"></nav>'; r = $('#rail'); r.onclick = e => { if (!e.target.closest('a')) r.classList.toggle('x'); else r.classList.remove('x'); }; }
   document.body.classList.add('hasrail');
+  if (r.dataset.role === me.role && r.children.length) { [...r.querySelectorAll('a')].forEach(a => a.classList.toggle('act', a.getAttribute('href') === active)); return; }
+  r.dataset.role = me.role;
   const items = MENUS[me.role === 'student' ? 'student' : 'teacher'].slice();
   if (me.role === 'admin' || me.role === 'supervisor') items.push(['admin.html', '🛡️', 'لوحة الإدارة']);
   items.push(['#/login', '🚪', 'تسجيل الخروج']);
@@ -524,7 +540,8 @@ async function examTake(id) {
 }
 async function stuData() {
   const { data: en } = await sb.from('enrollments').select('course_id,created_at,courses(id,title,emoji,color,cover_url)').eq('student_id', me.id);
-  const rows = []; for (const e of en || []) rows.push({ c: e.courses, pg: await progress(e.course_id, me.id), at: e.created_at });
+  const pgs = await progressBulk((en || []).map(e => e.course_id), me.id);
+  const rows = (en || []).map(e => ({ c: e.courses, pg: pgs[e.course_id] || { total: 0, done: 0, set: new Set(), pct: 0 }, at: e.created_at }));
   const { data: at } = await sb.from('quiz_attempts').select('*').eq('student_id', me.id).order('created_at', { ascending: false });
   return { rows, at: at || [] };
 }
@@ -553,7 +570,7 @@ async function sPage(kind) {
     return shellPage('#/s/sub', html);
   }
   if (kind === 'courses') html = `<h1>كورساتي</h1>${rows.length ? `<div class="grid">${rows.map(({ c, pg }) => courseCard(c, `<div class="bar"><i style="width:${pg.pct}%"></i></div><span class="muted">${pg.pct}%</span>`, `#/learn/${c.id}`).replace('التفاصيل', 'تابع')).join('')}</div>` : '<p class="muted">لم تسجّل في أي كورس بعد.</p><a class="btn" href="#/courses">تصفح الكورسات</a>'}`;
-  if (kind === 'lectures') { const out = []; for (const r of rows) { const { data: ls } = await sb.from('lessons').select('id,title,position').eq('course_id', r.c.id).order('position'); out.push(`<div class="box"><h3>${esc(r.c.title)}</h3>${(ls || []).map((l, i) => `<div class="ls"><span style="flex:1">${r.pg.set.has(l.id) ? '✅' : '⭕'} ${i + 1}. ${esc(l.title)}</span><a class="btn s o" href="#/learn/${r.c.id}/${l.id}">مشاهدة</a></div>`).join('') || '<p class="muted">لا محاضرات بعد</p>'}</div>`); } html = `<h1>المحاضرات</h1>${out.join('') || '<p class="muted">سجّل في كورس لتظهر محاضراته هنا.</p>'}`; }
+  if (kind === 'lectures') { const out = []; const { data: allLs } = rows.length ? await sb.from('lessons').select('id,title,position,course_id').in('course_id', rows.map(r => r.c.id)).order('position') : { data: [] }; for (const r of rows) { const ls = (allLs || []).filter(l => l.course_id === r.c.id); out.push(`<div class="box"><h3>${esc(r.c.title)}</h3>${(ls || []).map((l, i) => `<div class="ls"><span style="flex:1">${r.pg.set.has(l.id) ? '✅' : '⭕'} ${i + 1}. ${esc(l.title)}</span><a class="btn s o" href="#/learn/${r.c.id}/${l.id}">مشاهدة</a></div>`).join('') || '<p class="muted">لا محاضرات بعد</p>'}</div>`); } html = `<h1>المحاضرات</h1>${out.join('') || '<p class="muted">سجّل في كورس لتظهر محاضراته هنا.</p>'}`; }
   if (kind === 'exams') { const out = []; for (const r of rows) { const { count } = await sb.from('quiz_questions').select('*', { count: 'exact', head: true }).eq('course_id', r.c.id); if (count) out.push(`<tr><td>${esc(r.c.title)}</td><td>${count}</td><td>${at.filter(a => a.course_id === r.c.id).length}</td><td><a class="btn s" href="#/quiz/${r.c.id}">ابدأ الاختبار</a></td></tr>`); } html = `<h1>الامتحانات</h1>${tbl(['الكورس', 'عدد الأسئلة', 'محاولاتك', ''], out.join(''))}`; }
   if (kind === 'myexams') { const by = {}; at.forEach(a => { (by[a.course_id] = by[a.course_id] || []).push(a); }); html = `<h1>امتحاناتي</h1>${tbl(['الكورس', 'عدد المحاولات', 'أفضل نتيجة', 'آخر محاولة'], Object.entries(by).map(([k, v]) => `<tr><td>${esc(tt[k] || '')}</td><td>${v.length}</td><td>${Math.max(...v.map(a => Math.round(a.score / a.total * 100)))}%</td><td>${fmtDate(v[0].created_at)}</td></tr>`).join(''))}`; }
   if (kind === 'results') html = `<h1>نتائجي ودرجاتي</h1>${tbl(['الكورس', 'الدرجة', 'النسبة', 'النتيجة', 'التاريخ'], at.map(a => { const p = a.total ? Math.round(a.score / a.total * 100) : 0; return `<tr><td>${esc(tt[a.course_id] || '')}</td><td>${a.score}/${a.total}</td><td>${p}%</td><td>${p >= 60 ? '✅ ناجح' : '❌ لم تنجح'}</td><td>${fmtDate(a.created_at)}</td></tr>`; }).join(''))}`;

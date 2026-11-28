@@ -12,13 +12,18 @@ const emb = u => { u = String(u || '').trim(); if (!u) return ''; const id = ytI
 const vidHtml = u => { u = String(u || '').trim(); if (!u) return ''; if (/\.(mp4|webm|ogg)(\?|$)/i.test(u)) return `<video class="vid" src="${esc(u)}" controls></video>`; const id = ytId(u); return `<iframe class="vid" src="${esc(emb(u))}" title="video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p class="muted"><a href="${id ? 'https://www.youtube.com/watch?v=' + id : esc(u)}" target="_blank" rel="noopener">▶ افتح الفيديو في نافذة جديدة</a></p>`; };
 let S = {}; // site settings
 async function loadSettings() {
-  try { const { data } = await sb.from('site_settings').select('value').eq('key', 'site').single(); S = (data && data.value) || {}; } catch (e) { S = {}; }
+  let rowSite = null, rowLand = null;
+  try {
+    const { data } = await sb.from('site_settings').select('key,value').in('key', ['site', 'landing']);
+    (data || []).forEach(r => { if (r.key === 'site') rowSite = r.value; else if (r.key === 'landing') rowLand = r.value; });
+  } catch (e) { }
+  S = rowSite || {};
   S.contact = S.contact || {}; S.social = S.social || {}; S.tracks = S.tracks || []; S.features = S.features || [];
   const r = document.documentElement.style;
   if (S.primary) { r.setProperty('--p', S.primary); r.setProperty('--p2', shade(S.primary, -35)); }
   if (S.accent) r.setProperty('--a', S.accent);
   if (S.name) document.title = S.name;
-  try { const { data: l } = await sb.from('site_settings').select('value').eq('key', 'landing').maybeSingle(); LND = (l && l.value) || null; } catch (e) { LND = null; }
+  LND = rowLand || null;
   applyDesign(LND && LND.design);
   return S;
 }
