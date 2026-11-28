@@ -56,8 +56,8 @@ function quick() {
   let el = document.getElementById('qa'); if (!el) { el = document.createElement('div'); el.id = 'qa'; document.body.appendChild(el); }
   const h = (location.hash || '#/').split('?')[0];
   const ok = me && MENUS[me.role === 'student' ? 'student' : 'teacher'].some(i => i[0] === h);
-  if (!ok) { el.innerHTML = ''; document.body.classList.remove('hasrail'); return; }
-  if (!$('#rail')) applyRoleRail(h);
+  if (!ok) { const r = $('#rail'); if (r) r.style.display = 'none'; document.body.classList.remove('hasrail'); return; }
+  if (!$('#rail') || $('#rail').style.display === 'none') applyRoleRail(h);
 }
 function footer() {
   const c = S.contact || {}, so = S.social || {};
@@ -486,6 +486,7 @@ function applyRoleRail(active) {
   if (!me) return;
   let el = document.getElementById('qa'); if (!el) { el = document.createElement('div'); el.id = 'qa'; document.body.appendChild(el); }
   let r = $('#rail'); if (!r) { el.innerHTML = '<nav class="rail" id="rail"></nav>'; r = $('#rail'); r.onclick = e => { if (!e.target.closest('a')) r.classList.toggle('x'); else r.classList.remove('x'); }; }
+  r.style.display = '';
   document.body.classList.add('hasrail');
   if (r.dataset.role === me.role && r.children.length) { [...r.querySelectorAll('a')].forEach(a => a.classList.toggle('act', a.getAttribute('href') === active)); return; }
   r.dataset.role = me.role;

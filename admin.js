@@ -554,8 +554,13 @@ function trxForm(ps, subs, done, base) {
 async function show(k) {
   cur = k; location.hash = k;
   $$('.side a[data-k]').forEach(a => a.classList.toggle('on', a.dataset.k === k));
-  root.querySelector('#pg').innerHTML = '<p class="muted">جاري التحميل...</p>';
-  try { await pages[k](); } catch (e) { root.querySelector('#pg').innerHTML = '<p>حصل خطأ: ' + esc(e.message) + '</p>'; console.error(e); }
+  const pg = root.querySelector('#pg');
+  let wait = 0;
+  let rendered = false;
+  const mo = new MutationObserver(() => { rendered = true; clearTimeout(wait); mo.disconnect(); });
+  if (pg) mo.observe(pg, { childList: true });
+  wait = setTimeout(() => { mo.disconnect(); if (!rendered && pg) pg.innerHTML = '<p class="muted">جاري التحميل...</p>'; }, 200);
+  try { await pages[k](); } catch (e) { mo.disconnect(); clearTimeout(wait); if (pg) pg.innerHTML = '<p>حصل خطأ: ' + esc(e.message) + '</p>'; console.error(e); }
 }
 function shell() {
   root.innerHTML = `<div class="shell"><aside class="side"><div class="sbh"><span class="lg">🎓</span> ${esc(S.name || "منصة تعلّم")}<small>لوحة الإدارة</small></div>${SECTIONS.filter(([k]) => can(k)).map(([k, l]) => k === 'sep' ? `<div class="sepl">${l}</div>` : `<a data-k="${k}">${l}</a>`).join('')}<a href="index.html" target="_blank">↗ فتح الموقع</a><a href="index.html#/profile">👤 الملف الشخصي</a><a id="lo">🚪 تسجيل الخروج</a></aside><div class="mw"><div class="tb"><div class="hs2"><button aria-label="بحث">🔍</button><input id="sq" placeholder="ابحث في الأقسام"></div><span class="adm-u">👤 ${esc(me.full_name || "الأدمن")}</span></div><section class="cont" id="pg"></section></div></div>`;
