@@ -375,9 +375,6 @@ async function dashboard() {
   app.innerHTML = `<div class="dl">${roleMenu('#/dashboard')}
   <div class="dm"><h1>أهلاً ${esc(me.full_name)} 👋</h1><div class="stats"><div class="stat"><b>${rows.length}</b>كورسات مسجّل بها</div><div class="stat"><b>${fin.length}</b>كورسات مكتملة</div><div class="stat"><b>${aq}%</b>متوسط الاختبارات</div></div>
   <section id="dcur"><h2>الدورات الحالية</h2>${cur.length ? grid(cur, prog) : '<p class="muted">لا توجد لديك دورات حالية</p>' + empty('', 'تصفح تعليمي'.replace('تعليمي', 'الدورات'))}</section>
-  <section id="dfin"><h2>الدورات المنتهية</h2>${fin.length ? grid(fin, prog) : '<p class="muted">لا توجد دورات منتهية بعد</p>'}</section>
-  <section id="dper"><h2>أدائي</h2><p class="muted">${(at || []).length} محاولة اختبار، متوسط النتيجة ${aq}%</p></section>
-  <section id="dcer"><h2>شهاداتي</h2>${fin.length ? fin.map(({ c }) => `<a class="btn o s" href="#/cert/${c.id}">🏅 ${esc(c.title)}</a>`).join(' ') : '<p class="muted">أكمل دورة لتحصل على شهادتك</p>'}</section>
   <section id="dsug" class="sg"><h2>المقترح لي</h2>${sug.length ? grid(sug, c => courseCard(c)) : empty('لا توجد دورات مقترحة حاليًا', 'تصفح الدورات')}</section></div></div>`;
   $$('.sb a[href^="#d"]').forEach(a => a.onclick = e => { e.preventDefault(); const t = $(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
 }
