@@ -11,7 +11,15 @@ const stAr = { draft: 'مسودة', pending: 'بانتظار الموافقة', 
 const fmtDate = d => new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
 const ytId = u => { const m = String(u || '').trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/|v\/)|[?&]v=)([\w-]{11})/); return m ? m[1] : null; };
 const emb = u => { u = String(u || '').trim(); if (!u) return ''; const id = ytId(u); if (id) return 'https://www.youtube.com/embed/' + id + '?rel=0'; const v = u.match(/vimeo\.com\/(?:video\/)?(\d+)/); return v ? 'https://player.vimeo.com/video/' + v[1] : u; };
-const vidHtml = u => { u = String(u || '').trim(); if (!u) return ''; if (/\.(mp4|webm|ogg)(\?|$)/i.test(u)) return `<video class="vid" src="${esc(u)}" controls></video>`; const id = ytId(u); return `<iframe class="vid" src="${esc(emb(u))}" title="video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p class="muted"><a href="${id ? 'https://www.youtube.com/watch?v=' + id : esc(u)}" target="_blank" rel="noopener">▶ افتح الفيديو في نافذة جديدة</a></p>`; };
+const vidHtml = u => { u = String(u || '').trim(); if (!u) return ''; const wm = (typeof me !== 'undefined' && me) ? `<span class="wm" aria-hidden="true">${esc(me.full_name || me.email || '')}</span>` : ''; const fsb = '<button type="button" class="vfs" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>';
+  if (/^private:/.test(u)) return `<div class="vp">${`<video class="vid" data-priv="${esc(u.slice(8))}" controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture playsinline></video>`}${wm}${fsb}</div>`;
+  if (/\.(mp4|webm|ogg)(\?|$)/i.test(u)) return `<div class="vp"><video class="vid" src="${esc(u)}" controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture playsinline></video>${wm}${fsb}</div>`;
+  const id = ytId(u); const src = id ? emb(u) + '&modestbranding=1&iv_load_policy=3&playsinline=1&fs=0&disablekb=0&cc_load_policy=0' : emb(u);
+  return `<div class="vp"><iframe class="vid" src="${esc(src)}" title="video" allow="accelerometer; autoplay; encrypted-media; gyroscope" referrerpolicy="strict-origin-when-cross-origin"></iframe>${id ? '<div class="vtop"></div>' : ''}${wm}${fsb}</div>`; };
+function vpScan() { document.querySelectorAll('video[data-priv]:not([data-ok])').forEach(v => { v.dataset.ok = 1; sb.storage.from('lvideos').createSignedUrl(v.dataset.priv, 7200).then(r => { if (r.data && r.data.signedUrl) v.src = r.data.signedUrl; else v.insertAdjacentHTML('afterend', '<p class="muted">تعذر تحميل الفيديو</p>'); }); }); }
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.vp')) e.preventDefault(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.vfs'); if (!b) return; const w = b.closest('.vp'); if (document.fullscreenElement) document.exitFullscreen(); else (w.requestFullscreen || w.webkitRequestFullscreen || (() => { })).call(w); });
+(() => { const go = () => { const a = document.getElementById('app'); if (a) new MutationObserver(vpScan).observe(a, { childList: true, subtree: true }); }; document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go(); })();
 let S = {}; // site settings
 const SCACHE = 'site_cache_v1';
 function cacheRead() { try { const o = JSON.parse(localStorage.getItem(SCACHE) || 'null'); return o && o.site ? o : null; } catch (e) { return null; } }
@@ -76,6 +84,15 @@ async function uploadFile(file, folder = 'files', max = 50) {
   const { error } = await sb.storage.from('media').upload(path, file, { cacheControl: '3600', contentType: file.type || 'application/octet-stream' });
   if (error) { toast('فشل الرفع: ' + error.message); return null; }
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+async function uploadVideo(file, max = 50) {
+  if (!file) return null;
+  if (file.size > max * 1024 * 1024) { toast('الملف أكبر من ' + max + ' ميجا'); return null; }
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `videos/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext || 'mp4'}`;
+  const { error } = await sb.storage.from('lvideos').upload(path, file, { cacheControl: '3600', contentType: file.type || 'video/mp4' });
+  if (error) { toast('فشل رفع الفيديو: ' + error.message); return null; }
+  return 'private:' + path;
 }
 async function getMe() {
   const { data: { session } } = await sb.auth.getSession();
