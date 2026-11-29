@@ -299,7 +299,7 @@ function authForm(reg) {
   const stepper = n => `<div class="stp">${['بيانات الحساب', 'نوع الحساب', 'أكمل حسابك'].map((t, i) => `<div class="${i + 1 <= n ? 'on' : ''}"><i></i><b>${t}</b></div>`).join('')}</div>`;
   if (!reg) {
     app.innerHTML = `<div class="afm"><h1>تسجيل الدخول</h1>${fl('em', 'البريد الإلكتروني', 'email')}<div class="fl"><label for="pw">كلمة المرور</label><input id="pw" type="password"><button type="button" class="eye" id="ey">👁</button></div>
-    <button class="btn big2" id="ok">دخول</button><p class="muted" style="text-align:center"><a href="#/register">إنشاء حساب جديد</a> · <a href="#/contact">نسيت كلمة المرور؟</a></p></div>`;
+    <button class="btn big2" id="ok">دخول</button><p class="muted" style="text-align:center"><a href="#/register">إنشاء حساب جديد</a> · <a href="#/forgot">نسيت كلمة المرور؟</a></p></div>`;
     $('#ey').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
     $('#ok').onclick = async () => {
       const r = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
@@ -682,6 +682,8 @@ async function route() {
       case 't': return await tPage(p[1]);
       case 'settings': await profilePage(); { const n = $('#np'); if (n) n.scrollIntoView({ block: 'center' }); } return;
       case 'teacher': if (needLogin()) return; return await teacherDash(p[1]);
+      case 'forgot': return forgotPage();
+      case 'reset': return resetPage();
       case 'login': return authForm(false);
       case 'register': return authForm(true);
       case 'profile': return await profilePage();
@@ -719,3 +721,25 @@ async function lessonComments(c, cur) {
   };
   load();
 }
+
+function forgotPage() {
+  app.innerHTML = `<div class="afm"><h1>استعادة كلمة المرور</h1><p class="muted">اكتب بريدك الإلكتروني وهنبعتلك رابط لتعيين كلمة مرور جديدة.</p><div class="fl"><label for="fe">البريد الإلكتروني</label><input id="fe" type="email"></div><button class="btn big2" id="fs">إرسال الرابط</button><p class="muted" id="fm" style="text-align:center"></p><p class="muted" style="text-align:center"><a href="#/login">رجوع لتسجيل الدخول</a> · <a href="#/contact">تواصل مع الإدارة</a></p></div>`;
+  $('#fs').onclick = async () => {
+    const e = $('#fe').value.trim(); if (!e) return toast('اكتب بريدك الإلكتروني');
+    $('#fs').disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: location.origin + location.pathname });
+    $('#fs').disabled = false;
+    $('#fm').textContent = error ? 'تعذّر إرسال الرابط الآن. تواصل مع الإدارة لتعيين كلمة مرور جديدة.' : 'لو الإيميل مسجل عندنا هيوصلك رابط خلال دقائق. راجع صندوق الوارد والرسائل غير المرغوبة.';
+  };
+}
+async function resetPage() {
+  if (!me) { try { await loadMe(); } catch (e) {} }
+  if (!me) { app.innerHTML = `<div class="afm"><h1>تعيين كلمة مرور جديدة</h1><p class="muted">الرابط غير صالح أو منتهي. اطلب رابطًا جديدًا.</p><a class="btn big2" href="#/forgot">استعادة كلمة المرور</a></div>`; return; }
+  app.innerHTML = `<div class="afm"><h1>تعيين كلمة مرور جديدة</h1><div class="fl"><label for="r1">كلمة المرور الجديدة</label><input id="r1" type="password"></div><div class="fl"><label for="r2">تأكيد كلمة المرور</label><input id="r2" type="password"></div><button class="btn big2" id="rs">حفظ</button></div>`;
+  $('#rs').onclick = async () => {
+    const a = $('#r1').value; if (a.length < 6) return toast('6 أحرف على الأقل'); if (a !== $('#r2').value) return toast('كلمتا المرور غير متطابقتين');
+    const { error } = await sb.auth.updateUser({ password: a }); if (error) return toast(error.message);
+    toast('تم تغيير كلمة المرور'); location.hash = '#/dashboard';
+  };
+}
+sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { location.hash = '#/reset'; }, 300); });
