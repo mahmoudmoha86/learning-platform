@@ -28,3 +28,8 @@ th[data-s] i{font-style:normal;font-size:.7rem;color:var(--p)}
 .tw{overflow-x:auto}
 .sepl{margin:14px 12px 4px;font-size:.8rem;color:#98a2b3;font-weight:700}
 @media print{.side,.tb,.noprint{display:none!important}.mw{margin:0}.cont{padding:0}}
+
+.adm-bell{position:relative;margin-inline-start:auto;margin-inline-end:10px}.adm-bell>button{background:#fff;border:1px solid var(--p);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:1rem;position:relative}.adm-bell>button i{position:absolute;top:-8px;inset-inline-start:-8px;background:var(--p);color:#fff;font-style:normal;font-size:11px;padding:0 5px;line-height:16px;border-radius:9px}
+#abm{position:absolute;top:calc(100% + 8px);inset-inline-start:0;width:340px;max-height:420px;overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:50}
+#abm .abh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #eef2f7}#abm .abh a{color:var(--p);cursor:pointer;font-size:.85rem}
+#abm .abi{padding:10px 14px;border-bottom:1px solid #f1f5f9;cursor:pointer}#abm .abi:hover{background:#fdeaea}#abm .abi.nw{border-inline-start:4px solid var(--p);background:#fff8f8}#abm .abi small{display:block;margin-top:2px}
