@@ -469,15 +469,17 @@ async function finData() {
   ]);
   return { ps: a.data || [], cs: b.data || [], subs: c.data || [], trx: d.data || [] };
 }
+function genCode() { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = new Uint32Array(8); crypto.getRandomValues(r); return [...r].map(x => a[x % a.length]).join(''); }
 function codeForm(d, done) {
   const isNew = !d;
   modal(`<h2>${isNew ? 'كود خصم جديد' : 'تعديل الكود'}</h2>
-  <label>الكود</label><input id="cc" value="${esc(d?.code || '')}" dir="ltr" placeholder="SUMMER10">
+  <label>الكود${isNew ? ' (يتولد تلقائيًا)' : ''}</label>${isNew ? `<div class="row"><input id="cc" value="${genCode()}" dir="ltr" readonly style="flex:1"><button type="button" class="btn o s" id="cgen">🔄 كود جديد</button></div>` : `<input id="cc" value="${esc(d?.code || '')}" dir="ltr" placeholder="SUMMER10">`}
   <div class="two"><div><label>النوع</label><select id="ck"><option value="percent" ${d?.kind === 'percent' ? 'selected' : ''}>نسبة %</option><option value="fixed" ${d?.kind === 'fixed' ? 'selected' : ''}>مبلغ ثابت</option></select></div><div><label>القيمة</label><input id="cv" type="number" min="0" step="0.01" value="${d ? +d.value : ''}"></div></div>
   <div class="two"><div><label>أقصى عدد استخدامات (0 = بلا حد)</label><input id="cm" type="number" min="0" value="${d ? d.max_uses : 0}"></div><div><label>ينتهي في (اختياري)</label><input id="ce" type="date" value="${d?.expires_at || ''}"></div></div>
   <label>ملاحظة</label><input id="cn" value="${esc(d?.note || '')}">
   <label><input type="checkbox" id="ca" ${!d || d.active ? 'checked' : ''} style="width:auto;margin:0 0 0 6px">مفعّل</label>
   <button class="btn" id="csv" style="margin-top:12px">حفظ</button>`, (o, close) => {
+    const gb = o.querySelector('#cgen'); if (gb) gb.onclick = () => { o.querySelector('#cc').value = genCode(); };
     o.querySelector('#csv').onclick = async () => {
       const code = o.querySelector('#cc').value.trim().toUpperCase();
       const val = +o.querySelector('#cv').value;
@@ -486,7 +488,8 @@ function codeForm(d, done) {
       if (o.querySelector('#ck').value === 'percent' && val > 100) return toast('النسبة لا تزيد عن 100');
       const row = { code, kind: o.querySelector('#ck').value, value: val, max_uses: Math.max(0, +o.querySelector('#cm').value || 0), expires_at: o.querySelector('#ce').value || null, active: o.querySelector('#ca').checked, note: o.querySelector('#cn').value.trim() };
       if (isNew) row.created_by = me.id;
-      const { error } = isNew ? await sb.from('discount_codes').insert(row) : await sb.from('discount_codes').update(row).eq('id', d.id);
+      let { error } = isNew ? await sb.from('discount_codes').insert(row) : await sb.from('discount_codes').update(row).eq('id', d.id);
+      if (error && isNew && /duplicate|unique/i.test(error.message)) { row.code = genCode(); o.querySelector('#cc').value = row.code; ({ error } = await sb.from('discount_codes').insert(row)); }
       if (error) return toast(error.message);
       toast('تم الحفظ ✓'); close(); done();
     };
