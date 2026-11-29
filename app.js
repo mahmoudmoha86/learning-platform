@@ -347,9 +347,9 @@ async function profilePage() {
   if (needLogin()) return;
   app.innerHTML = `<h1>حسابي</h1><div class="box narrow" style="max-width:520px"><div class="row">${avatar(me, 72)}<label class="btn o s">تغيير الصورة<input type="file" id="pf" accept="image/*" hidden></label></div>
   <label>الاسم</label><input id="pn" value="${esc(me.full_name)}"><label>البريد</label><input value="${esc(me.email)}" disabled><label>الهاتف</label><input id="pp" value="${esc(me.phone)}">
-  <label>المسمى (للمدرسين)</label><input id="pt" value="${esc(me.title)}"><label>نبذة</label><textarea id="pb" rows="3">${esc(me.bio)}</textarea><button class="btn" id="ps">حفظ</button></div>
+  ${me.role === 'student' ? '' : `<label>المسمى (للمدرسين)</label><input id="pt" value="${esc(me.title)}"><label>نبذة</label><textarea id="pb" rows="3">${esc(me.bio)}</textarea>`}<button class="btn" id="ps">حفظ</button></div>
   <div class="box narrow" style="max-width:520px"><h3>تغيير كلمة المرور</h3><input id="np" type="password" placeholder="كلمة المرور الجديدة"><button class="btn o" id="pc">تغيير</button></div>`;
-  $('#ps').onclick = async () => { const { error } = await sb.from('profiles').update({ full_name: $('#pn').value, phone: $('#pp').value, title: $('#pt').value, bio: $('#pb').value }).eq('id', me.id); toast(error ? error.message : 'تم الحفظ'); await loadMe(); };
+  $('#ps').onclick = async () => { const { error } = await sb.from('profiles').update({ full_name: $('#pn').value, phone: $('#pp').value, ...($('#pt') ? { title: $('#pt').value, bio: $('#pb').value } : {}) }).eq('id', me.id); toast(error ? error.message : 'تم الحفظ'); await loadMe(); };
   $('#pf').onchange = async e => { const u = await uploadImage(e.target.files[0], 'avatars'); if (u) { await sb.from('profiles').update({ avatar_url: u }).eq('id', me.id); await loadMe(); profilePage(); } };
   $('#pc').onclick = async () => { const p = $('#np').value; if (p.length < 6) return toast('6 أحرف على الأقل'); const { error } = await sb.auth.updateUser({ password: p }); toast(error ? error.message : 'تم تغيير كلمة المرور'); };
 }
@@ -508,8 +508,8 @@ async function supportPage(id) {
   const b = $('#trs'); if (b) b.onclick = async () => { const v = $('#tr').value.trim(); if (!v) return toast('اكتب الرسالة'); const { error } = await sb.rpc('ticket_reply', { p_ticket: id, p_body: v }); if (error) return toast(error.message); toast('تم الإرسال ✓'); supportPage(id); };
 }
 const MENUS = {
-  student: [['#/dashboard', '🏠', 'الرئيسية'], ['#/courses', '📚', 'تصفح الكورسات'], ['#/s/courses', '🎓', 'كورساتي'], ['#/s/sub', '💳', 'اشتراكي'], ['#/s/lectures', '🎬', 'المحاضرات'], ['#/s/exams', '📝', 'الامتحانات'], ['#/s/homework', '📚', 'الواجبات'], ['#/s/results', '📊', 'نتائجي ودرجاتي'], ['#/s/progress', '📈', 'تقدمي الدراسي'], ['#/s/certs', '🏅', 'شهاداتي'], ['#/notifs', '🔔', 'الإشعارات'], ['#/support', '🎫', 'الدعم الفني'], ['#/profile', '👤', 'الملف الشخصي'], ['#/settings', '⚙️', 'الإعدادات']],
-  teacher: [['#/dashboard', '▦', 'لوحة التحكم'], ['#/t/courses', '📚', 'كورساتي'], ['#/t/lectures', '🎬', 'إدارة المحاضرات'], ['#/t/students', '👥', 'إدارة الطلاب'], ['#/t/exams', '📝', 'الامتحانات'], ['#/t/qbank', '🏦', 'بنك الأسئلة'], ['#/t/homework', '📚', 'الواجبات'], ['#/t/results', '📊', 'نتائج الطلاب'], ['#/t/progress', '📈', 'متابعة تقدم الطلاب'], ['#/notifs', '🔔', 'الإشعارات'], ['#/support', '🎫', 'الدعم الفني'], ['#/profile', '👤', 'الملف الشخصي'], ['#/settings', '⚙️', 'الإعدادات']]
+  student: [['#/dashboard', '🏠', 'الرئيسية'], ['#/courses', '📚', 'تصفح الكورسات'], ['#/s/courses', '🎓', 'كورساتي'], ['#/s/sub', '💳', 'اشتراكي'], ['#/s/lectures', '🎬', 'المحاضرات'], ['#/s/exams', '📝', 'الامتحانات'], ['#/s/homework', '📚', 'الواجبات'], ['#/s/results', '📊', 'نتائجي ودرجاتي'], ['#/s/progress', '📈', 'تقدمي الدراسي'], ['#/s/certs', '🏅', 'شهاداتي'], ['#/notifs', '🔔', 'الإشعارات'], ['#/support', '🎫', 'الدعم الفني'], ['#/profile', '👤', 'الملف الشخصي']],
+  teacher: [['#/dashboard', '▦', 'لوحة التحكم'], ['#/t/courses', '📚', 'كورساتي'], ['#/t/lectures', '🎬', 'إدارة المحاضرات'], ['#/t/students', '👥', 'إدارة الطلاب'], ['#/t/exams', '📝', 'الامتحانات'], ['#/t/qbank', '🏦', 'بنك الأسئلة'], ['#/t/homework', '📚', 'الواجبات'], ['#/t/results', '📊', 'نتائج الطلاب'], ['#/t/progress', '📈', 'متابعة تقدم الطلاب'], ['#/notifs', '🔔', 'الإشعارات'], ['#/support', '🎫', 'الدعم الفني'], ['#/profile', '👤', 'الملف الشخصي']]
 };
 function roleMenu(active) {
   applyRoleRail(active);
