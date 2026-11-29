@@ -2,7 +2,7 @@
 async function examsStaff(box, tab = 'exams', tabs = ['exams', 'qbank', 'results']) {
   const NAMES = { exams: 'الامتحانات', qbank: 'بنك الأسئلة', results: 'النتائج' };
   const all = me.role !== 'teacher';
-  const nav = `<div class="row" style="margin-bottom:14px">${tabs.map(k => `<button class="btn s ${k === tab ? '' : 'o'}" data-xt="${k}">${NAMES[k]}</button>`).join('')}</div>`;
+  const nav = tabs.length < 2 ? '' : `<div class="row" style="margin-bottom:14px">${tabs.map(k => `<button class="btn s ${k === tab ? '' : 'o'}" data-xt="${k}">${NAMES[k]}</button>`).join('')}</div>`;
   const draw = html => { box.innerHTML = nav + html; $$('[data-xt]', box).forEach(b => b.onclick = () => examsStaff(box, b.dataset.xt, tabs)); };
   const cq = sb.from('courses').select('id,title').order('title'); if (!all) cq.eq('teacher_id', me.id);
   const { data: courses } = await cq; const { data: subs } = await sb.from('subjects').select('id,name').order('position'); const cn = id => ((courses || []).find(c => c.id === id) || {}).title || '-';
