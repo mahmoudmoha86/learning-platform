@@ -85,6 +85,7 @@ async function uploadFile(file, folder = 'files', max = 50) {
   if (error) { toast('فشل الرفع: ' + error.message); return null; }
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
+function rmStored(u) { u = String(u || ''); let b = '', p = ''; if (/^private:/.test(u)) { b = 'lvideos'; p = u.slice(8); } else { const m = u.match(/\/object\/public\/media\/(.+?)(\?|$)/); if (m) { b = 'media'; p = decodeURIComponent(m[1]); } } return b ? sb.storage.from(b).remove([p]).catch(() => { }) : Promise.resolve(); }
 async function uploadVideo(file, max = 50) {
   if (!file) return null;
   if (file.size > max * 1024 * 1024) { toast('الملف أكبر من ' + max + ' ميجا'); return null; }
