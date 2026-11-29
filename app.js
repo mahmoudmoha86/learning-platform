@@ -470,10 +470,11 @@ async function instructor(id) {
   app.innerHTML = `<div class="box row">${avatar(t, 96)}<div><h1 style="margin:0">${esc(t.full_name)}</h1><div class="muted">${esc(t.title || 'مدرس')}</div><p>${esc(t.bio)}</p></div></div><h2 class="sec">كورسات المدرس</h2><div class="grid">${(cs || []).map(c => courseCard(c)).join('') || '<p class="muted">لا كورسات منشورة بعد.</p>'}</div>`;
 }
 function textPage(title, body, extra = '') { app.innerHTML = `<h1>${esc(title)}</h1><div class="box" style="white-space:pre-wrap">${esc(body)}</div>${extra}`; }
-async function about() {
+async function about(ret) {
   const { count: n } = await sb.from('courses').select('*', { count: 'exact', head: true }).eq('status', 'published');
-  app.innerHTML = `<h1>${esc(S.about_title || 'عن المنصة')}</h1><div class="box abox">${S.about_image ? `<img src="${esc(S.about_image)}" alt="">` : ''}<div><p style="white-space:pre-wrap">${esc(S.about_text)}</p></div></div>
+  const h = `<h1>${esc(S.about_title || 'عن المنصة')}</h1><div class="box abox">${S.about_image ? `<img src="${esc(S.about_image)}" alt="">` : ''}<div><p style="white-space:pre-wrap">${esc(S.about_text)}</p></div></div>
   <div class="grid">${S.vision ? `<div class="box"><div class="big">👁️</div><h3>رؤيتنا</h3><p>${esc(S.vision)}</p></div>` : ''}${S.mission ? `<div class="box"><div class="big">🎯</div><h3>رسالتنا</h3><p>${esc(S.mission)}</p></div>` : ''}<div class="box"><div class="big">📚</div><h3>${n || 0} كورس</h3><p>متاحة الآن على المنصة</p></div></div>`;
+  if (ret) return h; app.innerHTML = h;
 }
 async function contact() {
   const c = S.contact || {}, so = S.social || {};
@@ -701,11 +702,11 @@ async function route() {
       case 'dashboard': return await dashboard();
       case 'instructors': return await instructors();
       case 'instructor': return await instructor(p[1]);
-      case 'about': return await about();
+      case 'about': return await aboutLegal('about');
       case 'contact': return await contact();
       case 'faq': return await faqPage();
-      case 'terms': return legalPage('الشروط والأحكام', S.terms, false);
-      case 'privacy': return legalPage('سياسة الخصوصية', S.privacy, true);
+      case 'terms': return await aboutLegal('terms');
+      case 'privacy': return await aboutLegal('privacy');
       case 'admin': location.href = 'admin.html'; return;
       default: return await home();
     }
@@ -755,11 +756,20 @@ async function resetPage() {
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { location.hash = '#/reset'; }, 300); });
 
-function legalPage(title, body, priv) {
+function legalPage(title, body, priv, ret) {
   const c = S.contact || {}, nm = S.name || 'المنصة';
   const paras = String(body || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
   const okE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c.email || '').trim()), okP = String(c.phone || '').replace(/\D/g, '').length >= 7, okW = String(c.whatsapp || '').replace(/\D/g, '').length >= 7, okT = /^[A-Za-z0-9_@:/.\-]{3,}$/.test(String(c.telegram || '').trim());
   const lines = [okE ? `<p>✉️ <a href="mailto:${esc(c.email.trim())}">${esc(c.email.trim())}</a></p>` : '', okP ? `<p>📞 <span dir="ltr">${esc(c.phone)}</span></p>` : '', okW ? `<p>💬 واتساب: <span dir="ltr">${esc(c.whatsapp)}</span></p>` : '', okT ? `<p>✈️ تيليجرام: ${esc(String(c.telegram).trim())}</p>` : '', c.address && String(c.address).trim() ? `<p>📍 ${esc(c.address)}</p>` : ''].join('');
   const data = priv ? `<div class="box"><h3>البيانات التي نجمعها</h3><ul><li>الاسم والبريد الإلكتروني ورقم الهاتف</li><li>الصف الدراسي والصورة الشخصية (اختياريان)</li><li>تقدمك في الدروس ونتائج الاختبارات والواجبات</li><li>الأسئلة والتعليقات وتذاكر الدعم والرسائل التي ترسلها لنا</li><li>بيانات الاشتراكات والمدفوعات التي تسجّلها الإدارة</li></ul><p class="muted">تُحفظ البيانات لدى مزوّد خدمة قواعد البيانات الذي تعتمد عليه المنصة.</p></div>` : '';
-  app.innerHTML = `<h1>${esc(title)}</h1><p class="muted">${esc(nm)}</p><div class="box">${paras.map(x => `<p>${esc(x)}</p>`).join('') || '<p class="muted">لم تتم إضافة النص بعد.</p>'}</div>${data}<div class="box"><h3>للتواصل معنا</h3>${lines}<p><a href="#/contact">صفحة اتصل بنا</a></p></div>`;
+  const sec = `<h1>${esc(title)}</h1><p class="muted">${esc(nm)}</p><div class="box">${paras.map(x => `<p>${esc(x)}</p>`).join('') || '<p class="muted">لم تتم إضافة النص بعد.</p>'}</div>${data}`;
+  const cbox = `<div class="box"><h3>للتواصل معنا</h3>${lines}<p><a href="#/contact">صفحة اتصل بنا</a></p></div>`;
+  if (ret) return { sec, cbox };
+  app.innerHTML = sec + cbox;
+}
+async function aboutLegal(focus) {
+  const ah = await about(true), t = legalPage('الشروط والأحكام', S.terms, false, true), pv = legalPage('سياسة الخصوصية', S.privacy, true, true);
+  const nv = [['about', 'عن المنصة'], ['terms', 'الشروط والأحكام'], ['privacy', 'سياسة الخصوصية']];
+  app.innerHTML = `<div class="row" style="gap:8px;margin-bottom:10px">${nv.map(([k, l]) => `<a class="btn s ${k === focus ? '' : 'o'}" href="#/${k}">${l}</a>`).join('')}</div><section id="sec-about">${ah}</section><hr style="margin:30px 0;border:0;border-top:1px solid #e2e8f0"><section id="sec-terms">${t.sec}</section><hr style="margin:30px 0;border:0;border-top:1px solid #e2e8f0"><section id="sec-privacy">${pv.sec}</section>${pv.cbox}`;
+  if (focus !== 'about') setTimeout(() => { const e = document.getElementById('sec-' + focus); if (e) e.scrollIntoView(); }, 60);
 }
