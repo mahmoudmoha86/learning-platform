@@ -78,7 +78,7 @@ function lpHero(c) {
 }
 function lpBanners(c) { lpList(c, 'banners', [['title', 'العنوان'], ['image', 'الصورة', 'img'], ['link', 'الرابط (اختياري)'], ['show', 'ظاهر', 'show']], { title: '', image: '', link: '', show: true }, '<p class="muted">البنرات النشطة تظهر تحت القسم الرئيسي بالترتيب. لا تظهر شيئًا لو القائمة فارغة.</p>'); }
 function lpToppers(c) {
-  c.innerHTML = `<div class="box">${lpField('toppers.show', 'إظهار قسم الأوائل للزوار', 'bool')}${lpField('toppers.title', 'عنوان القسم (الافتراضي: الأوائل)')}</div><div id="lpt"></div>`;
+  c.innerHTML = `<div class="box">${lpField('toppers.show', 'إظهار قسم الأوائل للزوار', 'bool')}${lpField('toppers.title', 'عنوان القسم (الافتراضي: الأوائل)')}${lpField('toppers.auto', 'تحريك تلقائي للشرائح', 'bool')}${lpField('toppers.speed', 'سرعة التحريك التلقائي (مدة بقاء كل شريحة)', 'select', [['2', 'سريعة جدًا - كل 2 ثانية'], ['3', 'سريعة - كل 3 ثواني'], ['5', 'متوسطة - كل 5 ثواني (الافتراضي)'], ['8', 'بطيئة - كل 8 ثواني'], ['12', 'بطيئة جدًا - كل 12 ثانية']])}</div><div id="lpt"></div>`;
   lpBind(c);
   lpList($('#lpt'), 'toppers.items', [['name', 'اسم الطالب'], ['photo', 'الصورة', 'img'], ['rank', 'الترتيب (مثال: الأول)'], ['grade', 'الصف / المرحلة'], ['score', 'الدرجة / المجموع'], ['show', 'ظاهر', 'show']], { name: '', photo: '', rank: '', grade: '', score: '', show: true }, '<p class="muted">يظهر القسم للزوار تحت القسم الرئيسي مباشرة كشرائح متحركة (بطاقة كبيرة في المنتصف). الطلاب بدون اسم أو غير الظاهرين لا يظهرون. رتّب بالأسهم، وانشر التغييرات من الشريط بالأعلى.</p>');
 }
