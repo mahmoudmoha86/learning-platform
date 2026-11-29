@@ -196,7 +196,7 @@ header .auth .btn:not(.g):not(.o):not(.s){background:#7a1424;box-shadow:0 4px 12
 .tps.s4{width:120px;height:120px;border-radius:50%;border:2px dashed rgba(120,120,130,.22);bottom:42px;inset-inline-start:8%}
 .tps.s5{width:520px;height:160px;border-radius:50%;background:radial-gradient(ellipse,rgba(120,120,130,.08),rgba(227,0,0,0) 70%);top:34%;left:50%;margin-left:-260px}
 .tps.st{color:rgba(227,0,0,.22);line-height:1;animation:tpt 3.6s ease-in-out infinite}.tps.t1{font-size:26px;top:70px;inset-inline-start:15%}.tps.t2{font-size:18px;top:150px;inset-inline-end:14%;animation-delay:.9s}.tps.t3{font-size:22px;bottom:70px;inset-inline-end:22%;animation-delay:1.8s}.tps.t4{font-size:16px;bottom:120px;inset-inline-start:20%;animation-delay:2.4s}
-.tps.t1,.tps.t3{font-size:0;border-radius:50%;background:rgba(227,0,0,.22)}.tps.t1{width:26px;height:26px}.tps.t3{width:22px;height:22px}
+.tps.t1,.tps.t3{display:none}
 .tps.s1,.tps.s2,.tps.s5{display:none}.tpw .tpc{box-shadow:none}
 @keyframes tpt{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.35);opacity:1}}
 @media (prefers-reduced-motion:reduce){.tps.st{animation:none}}
