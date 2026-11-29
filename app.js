@@ -413,8 +413,9 @@ async function teacherDash(tid) {
   if (tid) app.innerHTML = html; else shellPage('#/t/courses', html);
   $('#new').onclick = async () => { const { data: c, error } = await sb.from('courses').insert({ title: 'كورس جديد', teacher_id: tid || me.id }).select().single(); if (error) toast(error.message); else location.hash = `#/edit/${c.id}`; };
 }
-async function edit(id) {
+async function edit(id, lid) {
   if (needLogin()) return;
+  if (lid === undefined) lid = window._edL && window._edL.id === id ? window._edL.l : null; window._edL = lid ? { id, l: lid } : null;
   const { data: c } = await sb.from('courses').select('*').eq('id', id).single(); if (!c) { app.innerHTML = '<p>غير موجود</p>'; return; }
   const [{ data: ls }, { data: qs }] = await Promise.all([sb.from('lessons').select('*').eq('course_id', id).order('position'), sb.from('quiz_questions').select('id,course_id,question,options,position,approved').eq('course_id', id).order('position')]);
   if ((qs || []).length) { const { data: ak } = await sb.rpc('quiz_answers', { p_course: id }); const am = Object.fromEntries((ak || []).map(x => [x.id, x.answer])); qs.forEach(q => q.answer = am[q.id]); }
@@ -436,6 +437,7 @@ async function edit(id) {
   <div class="box"><h3>أسئلة الاختبار</h3>${(qs || []).map((q, i) => `<div class="ls"><span style="flex:1">${i + 1}. ${esc(q.question)} <span class="muted">(الإجابة: ${esc((q.options || [])[q.answer])})</span>${q.approved ? '' : ' <span class="tag y">⏳ بانتظار الموافقة</span>'}</span>${adm && !q.approved ? `<button class="btn s y" data-ap="quiz_questions:${q.id}">✓ موافقة</button>` : ''}<button class="btn s r" data-dq="${q.id}">حذف</button></div>`).join('') || '<p class="muted">لا أسئلة بعد.</p>'}
   <h4>إضافة سؤال</h4><input id="qt" placeholder="نص السؤال"><input id="o0" placeholder="الاختيار 1"><input id="o1" placeholder="الاختيار 2"><input id="o2" placeholder="الاختيار 3 (اختياري)"><input id="o3" placeholder="الاختيار 4 (اختياري)">
   <label>رقم الإجابة الصحيحة</label><select id="qa"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select><button class="btn" id="aq">إضافة السؤال</button></div>`;
+  if (lid) { const lb = $('#al').closest('.box'); $$('#app .box').forEach(b => { if (b !== lb) b.style.display = 'none'; }); const h = $('h1', app); if (h) h.textContent = 'تعديل المحاضرة'; const h3 = $('h3', lb); if (h3) h3.style.display = 'none'; $$('details.ed', lb).forEach(d => { if (!d.querySelector(`[data-lt="${lid}"]`)) d.style.display = 'none'; else d.open = true; }); const h4 = $('h4', lb); if (h4) { let n = h4; while (n) { n.style.display = 'none'; n = n.nextElementSibling; } } const bk = document.createElement('a'); bk.className = 'btn s o'; bk.href = (me.role === 'admin' || me.role === 'supervisor') ? 'admin.html#lectures' : '#/t/lectures'; bk.textContent = '← رجوع للمحاضرات'; bk.style.marginBottom = '10px'; app.insertBefore(bk, app.firstChild); }
   const patch = async o => { const { error } = await sb.from('courses').update(o).eq('id', id); error ? toast(error.message) : toast('تم'); return !error; };
   const vals = () => ({ preview_url: $('#pv').value.trim() || null, title: $('#t').value, description: $('#d').value, category_id: +$('#ct').value, level: $('#lv').value, duration: $('#du').value || null, emoji: $('#em').value || null, outcomes: $('#oc').value || null, grade_id: $('#gd').value ? +$('#gd').value : null, subject_id: $('#sjt').value ? +$('#sjt').value : null, ...($('#pc') ? { price: +$('#pc').value || 0 } : {}) });
   $('#sv').onclick = () => patch(vals());
@@ -684,7 +686,7 @@ async function route() {
       case 'quiz': return await quiz(p[1]);
       case 'exam': return await examTake(p[1]);
       case 'cert': return await cert(p[1]);
-      case 'edit': return await edit(p[1]);
+      case 'edit': return await edit(p[1], p[2] === 'lesson' ? p[3] : null);
       case 's': return await sPage(p[1]);
       case 'notifs': return await notifsPage();
       case 'support': return await supportPage(p[1]);

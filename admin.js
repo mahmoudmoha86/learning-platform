@@ -211,14 +211,13 @@ const pages = {
         if ((st.q || st.s || st.c) && !rows.length) return '';
         n += rows.length; const pend = mine.filter(l => !l.approved).length;
         return `<details open class="box" style="margin-bottom:14px"><summary style="cursor:pointer"><b>${esc(c.title)}</b> <span class="muted">· ${esc(c.profiles?.full_name || '-')} · ${mine.length} محاضرة</span>${pend ? ` <span class="tag y">${pend} بانتظار الموافقة</span>` : ''}</summary>
-        <div class="row" style="margin:8px 0"><a class="btn s o" href="index.html#/edit/${c.id}">فتح الكورس وتعديله</a></div>
         <div class="tw"><table><thead><tr><th>المحاضرة</th><th>المحتوى</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.title)}</b></td><td>${`${r.video_url ? '🎬 ' : ''}${r.image_url ? '🖼️ ' : ''}${r.file_url ? '📎' : ''}` || '-'}</td><td>${stTag(r)}</td><td style="min-width:150px"><div class="row" style="gap:4px"><button class="btn s o" data-a="e" data-i="${r.id}">فتح وتعديل</button>${r.approved ? '' : `<button class="btn s y" data-a="a" data-i="${r.id}">موافقة</button>`}<button class="btn s r" data-a="x" data-i="${r.id}">حذف</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="text-align:center">لا توجد محاضرات</td></tr>'}</tbody></table></div></details>`;
       }).join('');
       box.querySelector('#lcs').innerHTML = html || '<p class="muted">لا توجد نتائج</p>';
       box.querySelector('#dc').textContent = `(${n})`;
       box.querySelectorAll('#lcs [data-a]').forEach(b => b.onclick = async () => {
         const r = all.find(x => x.id === b.dataset.i), act = b.dataset.a;
-        if (act === 'e') { location.href = `index.html#/edit/${r.course_id}`; return; }
+        if (act === 'e') { location.href = `index.html#/edit/${r.course_id}/lesson/${r.id}`; return; }
         if (act === 'a') { const { error } = await sb.from('lessons').update({ approved: true }).eq('id', r.id); error ? toast(error.message) : (toast('تمت الموافقة ✓'), show('lectures')); }
         if (act === 'x' && confirm('حذف المحاضرة نهائيًا؟')) { const { error } = await sb.from('lessons').delete().eq('id', r.id); error ? toast(error.message) : (toast('تم الحذف ✓'), show('lectures')); }
       });
