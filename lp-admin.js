@@ -1,7 +1,7 @@
 // Visitor page management (draft / publish)
 let LD = null, LP = null, LTAB = 'hero', LT = null;
 const lpClone = o => JSON.parse(JSON.stringify(o));
-const LPTABS = [['hero', 'الواجهة الرئيسية'], ['banners', 'البنرات والصور'], ['courses', 'الكورسات المعروضة'], ['teachers', 'المدرسون المعروضون'], ['features', 'مميزات المنصة'], ['reviews', 'آراء الطلاب'], ['faqs', 'الأسئلة الشائعة'], ['msgs', 'رسائل الزوار'], ['design', 'إعدادات التصميم'], ['seo', 'إعدادات SEO']];
+const LPTABS = [['hero', 'الواجهة الرئيسية'], ['banners', 'البنرات والصور'], ['courses', 'الكورسات المعروضة'], ['teachers', 'المدرسون المعروضون'], ['toppers', 'الأوائل'], ['features', 'مميزات المنصة'], ['reviews', 'آراء الطلاب'], ['faqs', 'الأسئلة الشائعة'], ['msgs', 'رسائل الزوار'], ['design', 'إعدادات التصميم'], ['seo', 'إعدادات SEO']];
 const LPSEC = { hero: 'القسم الرئيسي (الأحمر)', banners: 'البنرات', courses: 'الكورسات المميزة', teachers: 'المدرسون المميزون', features: 'مميزات المنصة', reviews: 'آراء الطلاب', faq: 'الأسئلة الشائعة', contact: 'التواصل معنا', tracks: 'مجالات التعلّم (قائمة)', categories: 'التصنيفات', partners: 'الشركاء', cta: 'دعوة التسجيل' };
 const lpDirty = () => JSON.stringify(LD) !== JSON.stringify(LP);
 function lpBar() {
@@ -35,7 +35,7 @@ function lpDraw() {
   $('#lptabs').innerHTML = LPTABS.map(([k, l]) => `<button class="btn s ${k === LTAB ? '' : 'o'}" data-t="${k}">${l}</button>`).join('');
   $$('#lptabs [data-t]').forEach(b => b.onclick = () => { LTAB = b.dataset.t; lpDraw(); });
   lpBar(); const c = $('#lpc'); c.innerHTML = '';
-  ({ hero: lpHero, banners: lpBanners, courses: lpCourses, teachers: lpTeachers, features: lpFeatures, reviews: lpReviews, faqs: lpFaqs, msgs: c => lpMsgs(c), design: lpDesign, seo: lpSeo })[LTAB](c);
+  ({ toppers: lpToppers, hero: lpHero, banners: lpBanners, courses: lpCourses, teachers: lpTeachers, features: lpFeatures, reviews: lpReviews, faqs: lpFaqs, msgs: c => lpMsgs(c), design: lpDesign, seo: lpSeo })[LTAB](c);
 }
 // plain text / image / color fields bound to a path of LD
 function lpField(path, label, type = 'text', opts) {
@@ -77,6 +77,11 @@ function lpHero(c) {
   lpBind(c); lpList($('#lpt'), 'hero.tracks', [['title', 'العنوان'], ['image', 'الصورة', 'img'], ['emoji', 'إيموجي (لو بدون صورة)'], ['desc', 'الوصف']], { title: 'جديد', emoji: '📘', desc: '', image: '' }, '<p class="muted">أول 3 بطاقات تظهر في الصندوق الأحمر.</p>');
 }
 function lpBanners(c) { lpList(c, 'banners', [['title', 'العنوان'], ['image', 'الصورة', 'img'], ['link', 'الرابط (اختياري)'], ['show', 'ظاهر', 'show']], { title: '', image: '', link: '', show: true }, '<p class="muted">البنرات النشطة تظهر تحت القسم الرئيسي بالترتيب. لا تظهر شيئًا لو القائمة فارغة.</p>'); }
+function lpToppers(c) {
+  c.innerHTML = `<div class="box">${lpField('toppers.show', 'إظهار قسم الأوائل للزوار', 'bool')}${lpField('toppers.title', 'عنوان القسم (الافتراضي: الأوائل)')}</div><div id="lpt"></div>`;
+  lpBind(c);
+  lpList($('#lpt'), 'toppers.items', [['name', 'اسم الطالب'], ['photo', 'الصورة', 'img'], ['rank', 'الترتيب (مثال: الأول)'], ['grade', 'الصف / المرحلة'], ['score', 'الدرجة / المجموع'], ['show', 'ظاهر', 'show']], { name: '', photo: '', rank: '', grade: '', score: '', show: true }, '<p class="muted">يظهر القسم للزوار تحت القسم الرئيسي مباشرة كشرائح متحركة (بطاقة كبيرة في المنتصف). الطلاب بدون اسم أو غير الظاهرين لا يظهرون. رتّب بالأسهم، وانشر التغييرات من الشريط بالأعلى.</p>');
+}
 function lpFeatures(c) { lpList(c, 'features', [['emoji', 'الأيقونة (إيموجي)'], ['title', 'العنوان'], ['desc', 'الوصف', 'area'], ['show', 'ظاهرة', 'show']], { emoji: '✨', title: 'ميزة جديدة', desc: '', show: true }, '<p class="muted">يظهر أول 8 مميزات ظاهرة (صفين × 4).</p>'); }
 function lpReviews(c) { lpList(c, 'reviews', [['name', 'الاسم'], ['role', 'الصفة'], ['text', 'النص', 'area'], ['avatar', 'الصورة', 'img'], ['rating', 'التقييم (0-5)', 'num'], ['approved', 'معتمد', 'bool']], { name: 'اسم الطالب', role: 'طالب', text: '', avatar: '', rating: 5, approved: false }, '<p class="muted">يظهر للزوار المعتمد فقط، أول 8 (صفين × 4). أي تقييم جديد يبدأ غير معتمد.</p>'); }
 function lpFaqs(c) { lpList(c, 'faqs', [['q', 'السؤال'], ['a', 'الإجابة', 'area'], ['show', 'ظاهر', 'show']], { q: 'سؤال جديد', a: '', show: true }, '<p class="muted">يظهر أول 6 أسئلة ظاهرة (صفين × 3).</p>'); }

@@ -93,6 +93,7 @@ async function home(q) {
   const H = L.hero || {}, D = L.design || {};
   const shown = a => (a || []).filter(x => x.show !== false);
   const secs = (D.sections && D.sections.length ? D.sections : LP_SECS.map(k => ({ k, show: !['tracks', 'categories', 'partners', 'cta'].includes(k) }))).filter(x => x.show !== false).map(x => x.k);
+  if (!secs.includes('toppers')) secs.splice(Math.max(secs.indexOf('hero') + 1, 0), 0, 'toppers');
   const cids = shown(L.courses).map(x => x.id), tl = shown(L.teachers);
   const [crs, tch, par, nc] = await Promise.all([
     cids.length && secs.includes('courses') ? sb.from('courses').select(CSEL).eq('status', 'published').in('id', cids) : { data: [] },
@@ -108,6 +109,8 @@ async function home(q) {
   <span class="pill">أكثر من ${Math.max(nc, 1)} دورة مجانية</span><h1>${esc(H.title || '')}</h1><p>${esc(H.subtitle || '')}</p>
   <div class="tcards">${trkCards}</div></section>
   <div class="row" style="justify-content:center;margin:-6px 0 18px"><a class="btn" href="#/courses">${esc(H.cta || 'تصفّح الكورسات')}</a>${me ? '' : '<a class="btn o" href="#/register">ابدأ مجانًا</a>'}</div>`,
+    toppers: () => { const T = L.toppers || {}, it = shown(T.items).filter(x => x.name); if (T.show === false || !it.length) return ''; const n = it.length;
+      return `<section class="tpw"><h2 class="sec" style="text-align:center">${esc(T.title || 'الأوائل')}</h2><div class="tp" id="tpc" dir="ltr">${it.map((x, i) => `<div class="tpc" data-i="${i}">${x.photo ? `<img src="${esc(x.photo)}" alt="${esc(x.name)}" loading="lazy">` : '<div class="tpe">🏆</div>'}<div class="tpi" dir="rtl">${x.rank ? `<span class="tpr">${esc(x.rank)}</span>` : ''}<b>${esc(x.name)}</b>${x.grade ? `<span>${esc(x.grade)}</span>` : ''}${x.score ? `<span>${esc(x.score)}</span>` : ''}</div></div>`).join('')}</div>${n > 1 ? `<div class="tpn" dir="ltr"><button class="tpb" id="tpp" aria-label="السابق">‹</button><span class="tpk" id="tpk"></span><button class="tpb" id="tpx" aria-label="التالي">›</button></div><div class="tpd" id="tpd" dir="ltr">${it.map((_, i) => `<i data-d="${i}"></i>`).join('')}</div>` : ''}</section>`; },
     banners: () => { const b = shown(L.banners).filter(x => x.image); return b.length ? `<div class="lp-ban">${b.map(x => { const im = `<img src="${esc(x.image)}" alt="${esc(x.title || '')}" loading="lazy">`; return x.link ? `<a href="${esc(x.link)}">${im}</a>` : im; }).join('')}</div>` : ''; },
     courses: () => { const m = new Map((crs.data || []).map(c => [c.id, c])); const a = cids.map(id => m.get(id)).filter(Boolean).slice(0, 8); return a.length ? `<div class="row" style="justify-content:space-between"><h2 class="sec">الكورسات المميزة</h2><a href="#/courses">عرض الكل ←</a></div><div class="g4">${a.map(c => courseCard(c)).join('')}</div>` : ''; },
     teachers: () => { const m = new Map((tch.data || []).map(t => [t.id, t])); const a = tl.map(x => ({ x, t: m.get(x.id) })).filter(o => o.t).slice(0, 8); return a.length ? `<h2 class="sec">المدرسون المميزون</h2><div class="g4">${a.map(({ x, t }) => `<a class="card" href="#/instructor/${t.id}"><div class="bd" style="align-items:center;text-align:center">${avatar(t, 84)}<b>${esc(t.full_name)}</b><span class="muted">${esc(x.specialty || t.title || 'مدرس')}</span>${(x.bio || t.bio) ? `<p class="muted" style="font-size:.9rem;margin:6px 0 0">${esc(x.bio || t.bio)}</p>` : ''}</div></a>`).join('')}</div>` : ''; },
@@ -140,7 +143,28 @@ async function home(q) {
   };
   app.innerHTML = (prev ? '<div class="box" style="background:#fff7e0;border-color:#f5b800;text-align:center">👁️ معاينة المسودة، الزوار لا يرون هذه التغييرات إلا بعد النشر</div>' : '') + secs.map(k => R[k] ? R[k]() : '').join('');
   const hx = $('#hx'); if (hx) { if (me) { $('#hn').value = me.full_name || ''; $('#he').value = me.email || ''; } hx.onclick = async () => { if (!$('#hn').value.trim() || !$('#hb').value.trim()) return toast('اكتب الاسم والرسالة'); hx.disabled = true; const { error } = await sb.from('messages').insert({ name: $('#hn').value, email: $('#he').value, subject: $('#hs').value, body: $('#hb').value }); hx.disabled = false; if (error) return toast('تعذر الإرسال، حاول مرة أخرى'); toast('تم إرسال رسالتك ✓'); ['hs', 'hb'].forEach(i => $('#' + i).value = ''); }; }
+  lpTop();
   lpFx(prev);
+}
+let lpTopT = null;
+function lpTop() {
+  if (lpTopT) { clearInterval(lpTopT); lpTopT = null; }
+  const box = document.getElementById('tpc'); if (!box) return;
+  const cs = [...box.querySelectorAll('.tpc')], n = cs.length; let cur = 0;
+  const draw = () => {
+    cs.forEach((c, i) => { let d = ((i - cur) % n + n) % n; if (d > n / 2) d -= n; const ad = Math.abs(d);
+      c.style.transform = ad > 1 ? 'translateX(' + (d * 120) + 'px) scale(.6)' : 'translateX(' + (d * 190) + 'px) scale(' + (ad ? .82 : 1) + ') rotateY(' + (-d * 22) + 'deg)';
+      c.style.zIndex = 3 - ad; c.style.opacity = ad > 1 ? 0 : (ad ? .75 : 1); c.style.pointerEvents = ad > 1 ? 'none' : 'auto'; });
+    const k = document.getElementById('tpk'); if (k) k.textContent = (cur + 1) + ' من ' + n;
+    document.querySelectorAll('#tpd i').forEach((x, i) => x.classList.toggle('on', i === cur));
+  };
+  const go = i => { cur = ((i % n) + n) % n; draw(); };
+  cs.forEach((c, i) => c.onclick = () => go(i));
+  const p = document.getElementById('tpp'), x = document.getElementById('tpx'); if (p) p.onclick = () => go(cur - 1); if (x) x.onclick = () => go(cur + 1);
+  document.querySelectorAll('#tpd i').forEach(d => d.onclick = () => go(+d.dataset.d));
+  let sx = null; box.ontouchstart = e => { sx = e.touches[0].clientX; }; box.ontouchend = e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1)); sx = null; };
+  draw();
+  if (n > 1 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { let hov = false; box.onmouseenter = () => hov = true; box.onmouseleave = () => hov = false; lpTopT = setInterval(() => { if (!document.getElementById('tpc')) { clearInterval(lpTopT); lpTopT = null; return; } if (!hov) go(cur + 1); }, 5000); }
 }
 let lpIO = null;
 function lpFx(prev) {
