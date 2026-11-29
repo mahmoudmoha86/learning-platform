@@ -357,7 +357,7 @@ function authForm(reg) {
 }
 async function profilePage() {
   if (needLogin()) return;
-  app.innerHTML = `<h1>حسابي</h1><div class="box narrow" style="max-width:520px"><div class="row">${avatar(me, 72)}<label class="btn o s">تغيير الصورة<input type="file" id="pf" accept="image/*" hidden></label></div>
+  app.innerHTML = `<h1>حسابي${{ student: ' (طالب)', teacher: ' (مدرس)', admin: ' (مدير)', supervisor: ' (مشرف)' }[me.role] || ''}</h1><div class="box narrow" style="max-width:520px"><div class="row">${avatar(me, 72)}<label class="btn o s">تغيير الصورة<input type="file" id="pf" accept="image/*" hidden></label></div>
   <label>الاسم</label><input id="pn" value="${esc(me.full_name)}"><label>البريد</label><input value="${esc(me.email)}" disabled><label>الهاتف</label><input id="pp" value="${esc(me.phone)}">
   ${me.role === 'student' ? `<label>الصف (اختياري)</label><select id="pg"><option value="">بدون</option>${stages.map(st => `<optgroup label="${esc(st.name)}">${grades.filter(g => g.stage_id == st.id).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</optgroup>`).join('')}</select>` : `<label>المسمى (للمدرسين)</label><input id="pt" value="${esc(me.title)}"><label>نبذة</label><textarea id="pb" rows="3">${esc(me.bio)}</textarea>`}<button class="btn" id="ps">حفظ</button></div>
   <div class="box narrow" style="max-width:520px"><h3>تغيير كلمة المرور</h3><input id="np" type="password" placeholder="كلمة المرور الجديدة"><button class="btn o" id="pc">تغيير</button></div>`;
