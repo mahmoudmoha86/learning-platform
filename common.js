@@ -16,7 +16,7 @@ const vidHtml = u => { u = String(u || '').trim(); if (!u) return ''; const wm =
   if (/\.(mp4|webm|ogg)(\?|$)/i.test(u)) return `<div class="vp"><video class="vid" src="${esc(u)}" controls controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture playsinline></video>${wm}${fsb}</div>`;
   const id = ytId(u); const src = id ? emb(u) + '&modestbranding=1&iv_load_policy=3&playsinline=1&fs=0&disablekb=0&cc_load_policy=0' : emb(u);
   return `<div class="vp"><iframe class="vid" src="${esc(src)}" title="video" allow="accelerometer; autoplay; encrypted-media; gyroscope" referrerpolicy="strict-origin-when-cross-origin"></iframe>${id ? '<div class="vtop"></div>' : ''}${wm}${fsb}</div>`; };
-function vpScan() { document.querySelectorAll('video[data-priv]:not([data-ok])').forEach(v => { v.dataset.ok = 1; sb.storage.from('lvideos').createSignedUrl(v.dataset.priv, 7200).then(r => { if (r.data && r.data.signedUrl) v.src = r.data.signedUrl; else v.insertAdjacentHTML('afterend', '<p class="muted">تعذر تحميل الفيديو</p>'); }); }); }
+function vpScan() { document.querySelectorAll('img[data-priv-img]:not([data-ok]),a[data-priv-a]:not([data-ok])').forEach(e => { e.dataset.ok = 1; const p = e.dataset.privImg || e.dataset.privA; sb.storage.from('lvideos').createSignedUrl(p, 7200).then(r => { if (r.data && r.data.signedUrl) { if (e.tagName === 'IMG') e.src = r.data.signedUrl; else e.href = r.data.signedUrl; } }); }); document.querySelectorAll('video[data-priv]:not([data-ok])').forEach(v => { v.dataset.ok = 1; sb.storage.from('lvideos').createSignedUrl(v.dataset.priv, 7200).then(r => { if (r.data && r.data.signedUrl) v.src = r.data.signedUrl; else v.insertAdjacentHTML('afterend', '<p class="muted">تعذر تحميل الفيديو</p>'); }); }); }
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.vp')) e.preventDefault(); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.vfs'); if (!b) return; const w = b.closest('.vp'); if (document.fullscreenElement) document.exitFullscreen(); else (w.requestFullscreen || w.webkitRequestFullscreen || (() => { })).call(w); });
 (() => { const go = () => { const a = document.getElementById('app'); if (a) new MutationObserver(vpScan).observe(a, { childList: true, subtree: true }); }; document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go(); })();
@@ -86,6 +86,17 @@ async function uploadFile(file, folder = 'files', max = 50) {
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 function rmStored(u) { u = String(u || ''); let b = '', p = ''; if (/^private:/.test(u)) { b = 'lvideos'; p = u.slice(8); } else { const m = u.match(/\/object\/public\/media\/(.+?)(\?|$)/); if (m) { b = 'media'; p = decodeURIComponent(m[1]); } } return b ? sb.storage.from(b).remove([p]).catch(() => { }) : Promise.resolve(); }
+const prvImg = (u, st) => /^private:/.test(u || '') ? `<img data-priv-img="${esc(u.slice(8))}" style="${st}">` : `<img src="${esc(u)}" style="${st}">`;
+const prvA = (u, cls, inner) => /^private:/.test(u || '') ? `<a class="${cls}" href="#" data-priv-a="${esc(u.slice(8))}" target="_blank" rel="noopener">${inner}</a>` : `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>`;
+async function uploadPriv(file, folder, max, deft) {
+  if (!file) return null;
+  if (file.size > max * 1024 * 1024) { toast('الملف أكبر من ' + max + ' ميجا'); return null; }
+  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext || 'bin'}`;
+  const { error } = await sb.storage.from('lvideos').upload(path, file, { cacheControl: '3600', contentType: file.type || deft });
+  if (error) { toast('فشل الرفع: ' + error.message); return null; }
+  return 'private:' + path;
+}
 async function uploadVideo(file, max = 50) {
   if (!file) return null;
   if (file.size > max * 1024 * 1024) { toast('الملف أكبر من ' + max + ' ميجا'); return null; }
