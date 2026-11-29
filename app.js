@@ -771,5 +771,5 @@ async function aboutLegal(focus) {
   const ah = await about(true), t = legalPage('الشروط والأحكام', S.terms, false, true), pv = legalPage('سياسة الخصوصية', S.privacy, true, true);
   const nv = [['about', 'عن المنصة'], ['terms', 'الشروط والأحكام'], ['privacy', 'سياسة الخصوصية']];
   app.innerHTML = `<div class="row" style="gap:8px;margin-bottom:10px">${nv.map(([k, l]) => `<a class="btn s ${k === focus ? '' : 'o'}" href="#/${k}">${l}</a>`).join('')}</div><section id="sec-about">${ah}</section><hr style="margin:30px 0;border:0;border-top:1px solid #e2e8f0"><section id="sec-terms">${t.sec}</section><hr style="margin:30px 0;border:0;border-top:1px solid #e2e8f0"><section id="sec-privacy">${pv.sec}</section>${pv.cbox}`;
-  if (focus !== 'about') setTimeout(() => { const e = document.getElementById('sec-' + focus); if (e) e.scrollIntoView(); }, 60);
+  if (focus !== 'about') setTimeout(() => { const e = document.getElementById('sec-' + focus); if (e) { e.scrollIntoView(); window.scrollBy(0, -90); } }, 60);
 }
