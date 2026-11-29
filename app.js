@@ -704,7 +704,7 @@ const hasAuthToken = () => { try { return Object.keys(localStorage).some(k => k.
 
 async function lessonComments(c, cur) {
   const staff = me.role === 'admin' || c.teacher_id === me.id || (me.permissions && me.permissions.courses);
-  const host = document.createElement('div'); host.className = 'box'; host.id = 'lcm';
+  const host = document.createElement('div'); host.className = 'box'; host.id = 'lcm'; host.style.marginTop = '16px';
   const box = $('.lay > .box:last-child'); if (!box) return; box.appendChild(host);
   const load = async () => {
     const { data, error } = await sb.rpc('lc_list', { p_lesson: cur.id });
