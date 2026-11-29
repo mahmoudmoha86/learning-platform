@@ -1,5 +1,5 @@
 const root = $('#root'); let me = null, cur = 'overview';
-const SECTIONS = [['overview', '📊 لوحة التحكم الرئيسية'], ['students', '🎓 إدارة الطلاب'], ['teachers', '👨‍🏫 إدارة المدرسين'], ['courses', '📚 إدارة الكورسات'], ['lectures', '🎬 إدارة الأقسام والمحاضرات'], ['review', '✅ مراجعة المحتوى'], ['exams', '📝 الامتحانات وبنك الأسئلة'], ['homework', '📚 الواجبات'], ['subs', '💳 إدارة الاشتراكات'], ['pay', '🧾 المدفوعات والمعاملات المالية'], ['codes', '🏷️ أكواد الخصم'], ['notifs', '🔔 الإشعارات'], ['landing', '🌐 إدارة صفحة الزائر'], ['msgs', '📞 بيانات التواصل وإرسال الرسائل'], ['tickets', '🎫 تذاكر الدعم'], ['reports', '📈 التقارير'], ['staff', '🛡️ إدارة الموظفين'], ['general', '⚙️ إعدادات المنصة'], ['sep', 'أقسام أخرى'], ['academic', '🏫 المراحل والصفوف والمواد'], ['cats', '🗂️ التصنيفات'], ['enr', '🧾 التسجيلات'], ['reviews', '⭐ التقييمات'], ['partners', '🤝 الشركاء'], ['about', 'ℹ️ عن المنصة'], ['legal', '📄 الشروط والخصوصية'], ['media', '🖼️ مكتبة الصور']];
+const SECTIONS = [['overview', '📊 لوحة التحكم الرئيسية'], ['students', '🎓 إدارة الطلاب'], ['teachers', '👨‍🏫 إدارة المدرسين'], ['courses', '📚 إدارة الكورسات'], ['lectures', '🎬 إدارة المحاضرات'], ['review', '✅ مراجعة المحتوى'], ['exams', '📝 الامتحانات وبنك الأسئلة'], ['homework', '📚 الواجبات'], ['subs', '💳 إدارة الاشتراكات'], ['pay', '🧾 المدفوعات والمعاملات المالية'], ['codes', '🏷️ أكواد الخصم'], ['notifs', '🔔 الإشعارات'], ['landing', '🌐 إدارة صفحة الزائر'], ['msgs', '📞 بيانات التواصل وإرسال الرسائل'], ['tickets', '🎫 تذاكر الدعم'], ['reports', '📈 التقارير'], ['staff', '🛡️ إدارة الموظفين'], ['general', '⚙️ إعدادات المنصة'], ['sep', 'أقسام أخرى'], ['academic', '🏫 المراحل والصفوف والمواد'], ['cats', '🗂️ التصنيفات'], ['enr', '🧾 التسجيلات'], ['reviews', '⭐ التقييمات'], ['partners', '🤝 الشركاء'], ['about', 'ℹ️ عن المنصة'], ['legal', '📄 الشروط والخصوصية'], ['media', '🖼️ مكتبة الصور']];
 const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const set = (o, p, v) => { const ks = p.split('.'); let a = o; ks.slice(0, -1).forEach(k => a = a[k] = a[k] || {}); a[ks.at(-1)] = v; };
 async function saveS() { const { error } = await sb.from('site_settings').upsert({ key: 'site', value: S }); toast(error ? 'فشل الحفظ: ' + error.message : 'تم الحفظ ✓'); if (!error) loadSettingsTheme(); }
@@ -197,13 +197,36 @@ const pages = {
     $$('[data-d]').forEach(b => b.onclick = () => { if (confirm('حذف نهائي؟')) done(b.dataset.d); });
   },
   async lectures() {
-    const { data, error } = await sb.from('lessons').select('id,title,position,approved,video_url,image_url,file_url,course_id,courses(title,status,profiles!teacher_id(full_name))').order('created_at', { ascending: false });
-    if (error) throw error;
-    dtable({ title: 'إدارة الأقسام والمحاضرات', rows: data || [], search: r => `${r.title} ${r.courses?.title || ''} ${r.courses?.profiles?.full_name || ''}`,
-      filters: [{ l: 'الحالة', opts: [['a', 'معتمد'], ['p', 'بانتظار الموافقة']], f: (r, v) => v === 'a' ? r.approved : !r.approved }, { l: 'المحتوى', opts: [['v', 'فيديو'], ['i', 'صورة'], ['f', 'ملف']], f: (r, v) => v === 'v' ? r.video_url : v === 'i' ? r.image_url : r.file_url }],
-      cols: [{ l: 'المحاضرة', v: r => `<b>${esc(r.title)}</b>`, s: r => r.title }, { l: 'الكورس', v: r => esc(r.courses?.title), s: r => r.courses?.title || '' }, { l: 'المدرس', v: r => esc(r.courses?.profiles?.full_name || '-'), s: r => r.courses?.profiles?.full_name || '' }, { l: 'المحتوى', v: r => `${r.video_url ? '🎬 ' : ''}${r.image_url ? '🖼️ ' : ''}${r.file_url ? '📎' : ''}` || '-', s: r => (r.video_url ? 1 : 0) + (r.file_url ? 1 : 0) }, { l: 'الحالة', v: r => r.approved ? '<span class="tag" style="background:#e6f6ea;color:#067647">معتمد</span>' : '<span class="tag y">بانتظار الموافقة</span>', s: r => r.approved }],
-      actions: r => [['e', 'فتح وتعديل'], ...(r.approved ? [] : [['a', 'موافقة', 'y']]), ['x', 'حذف', 'r']],
-      onAct: async (act, r) => { if (act === 'e') { location.href = `index.html#/edit/${r.course_id}`; return; } if (act === 'a') { const { error } = await sb.from('lessons').update({ approved: true }).eq('id', r.id); error ? toast(error.message) : (toast('تمت الموافقة ✓'), show('lectures')); } if (act === 'x' && confirm('حذف المحاضرة نهائيًا؟')) { const { error } = await sb.from('lessons').delete().eq('id', r.id); error ? toast(error.message) : (toast('تم الحذف ✓'), show('lectures')); } } });
+    const [{ data, error }, { data: cs, error: e2 }] = await Promise.all([sb.from('lessons').select('id,title,position,approved,video_url,image_url,file_url,course_id,created_at').order('position'), sb.from('courses').select('id,title,status,profiles!teacher_id(full_name)').order('created_at', { ascending: false })]);
+    if (error || e2) throw (error || e2);
+    const st = { q: '', s: '', c: '' }, all = data || [];
+    const box = root.querySelector('#pg');
+    const stTag = r => r.approved ? '<span class="tag" style="background:#e6f6ea;color:#067647">معتمد</span>' : '<span class="tag y">بانتظار الموافقة</span>';
+    box.innerHTML = `<div class="row"><h1 style="flex:1">إدارة المحاضرات <span class="muted" id="dc"></span></h1></div><div class="row dtb"><input id="dq" placeholder="بحث..." style="max-width:260px"><select id="ds"><option value="">الحالة: الكل</option><option value="a">معتمد</option><option value="p">بانتظار الموافقة</option></select><select id="dcn"><option value="">المحتوى: الكل</option><option value="v">فيديو</option><option value="i">صورة</option><option value="f">ملف</option></select></div><div id="lcs"></div>`;
+    const draw = () => {
+      let n = 0;
+      const html = (cs || []).map(c => {
+        const mine = all.filter(l => l.course_id === c.id);
+        const rows = mine.filter(r => (!st.q || `${r.title} ${c.title}`.toLowerCase().includes(st.q)) && (!st.s || (st.s === 'a' ? r.approved : !r.approved)) && (!st.c || (st.c === 'v' ? r.video_url : st.c === 'i' ? r.image_url : r.file_url)));
+        if ((st.q || st.s || st.c) && !rows.length) return '';
+        n += rows.length; const pend = mine.filter(l => !l.approved).length;
+        return `<details open class="box" style="margin-bottom:14px"><summary style="cursor:pointer"><b>${esc(c.title)}</b> <span class="muted">· ${esc(c.profiles?.full_name || '-')} · ${mine.length} محاضرة</span>${pend ? ` <span class="tag y">${pend} بانتظار الموافقة</span>` : ''}</summary>
+        <div class="row" style="margin:8px 0"><a class="btn s o" href="index.html#/edit/${c.id}">فتح الكورس وتعديله</a></div>
+        <div class="tw"><table><thead><tr><th>المحاضرة</th><th>المحتوى</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.title)}</b></td><td>${`${r.video_url ? '🎬 ' : ''}${r.image_url ? '🖼️ ' : ''}${r.file_url ? '📎' : ''}` || '-'}</td><td>${stTag(r)}</td><td style="min-width:150px"><div class="row" style="gap:4px"><button class="btn s o" data-a="e" data-i="${r.id}">فتح وتعديل</button>${r.approved ? '' : `<button class="btn s y" data-a="a" data-i="${r.id}">موافقة</button>`}<button class="btn s r" data-a="x" data-i="${r.id}">حذف</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="text-align:center">لا توجد محاضرات</td></tr>'}</tbody></table></div></details>`;
+      }).join('');
+      box.querySelector('#lcs').innerHTML = html || '<p class="muted">لا توجد نتائج</p>';
+      box.querySelector('#dc').textContent = `(${n})`;
+      box.querySelectorAll('#lcs [data-a]').forEach(b => b.onclick = async () => {
+        const r = all.find(x => x.id === b.dataset.i), act = b.dataset.a;
+        if (act === 'e') { location.href = `index.html#/edit/${r.course_id}`; return; }
+        if (act === 'a') { const { error } = await sb.from('lessons').update({ approved: true }).eq('id', r.id); error ? toast(error.message) : (toast('تمت الموافقة ✓'), show('lectures')); }
+        if (act === 'x' && confirm('حذف المحاضرة نهائيًا؟')) { const { error } = await sb.from('lessons').delete().eq('id', r.id); error ? toast(error.message) : (toast('تم الحذف ✓'), show('lectures')); }
+      });
+    };
+    box.querySelector('#dq').oninput = e => { st.q = e.target.value.trim().toLowerCase(); draw(); };
+    box.querySelector('#ds').onchange = e => { st.s = e.target.value; draw(); };
+    box.querySelector('#dcn').onchange = e => { st.c = e.target.value; draw(); };
+    draw();
   },
   async roles() {
     const { data: ps } = await sb.rpc('admin_profiles');
