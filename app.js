@@ -248,7 +248,7 @@ async function learn(id, lid) {
   const { data: ls } = await sb.from('lessons').select('*').eq('course_id', id).order('position');
   const pg = await progress(id, me.id); const done = pg.set;
   const idx = Math.max(0, (ls || []).findIndex(l => l.id === lid)); const cur = (ls || [])[idx];
-  const { count: nq } = await sb.from('quiz_questions').select('*', { count: 'exact', head: true }).eq('course_id', id);
+  const { count: nq } = await sb.from('quiz_questions').select('id', { count: 'exact', head: true }).eq('course_id', id);
   app.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${esc(c.title)}</h2><a class="btn o s" href="#/course/${id}">صفحة الكورس</a></div><div class="lay"><div class="box" style="padding:0"><div style="padding:12px"><div class="bar"><i style="width:${pg.pct}%"></i></div><div class="muted">${pg.pct}% مكتمل (${pg.done}/${pg.total})</div></div>
   ${(ls || []).map((l, i) => `<div class="ls ${cur && l.id === cur.id ? 'on' : ''}" data-id="${l.id}">${done.has(l.id) ? '✅' : '⭕'} ${i + 1}. ${esc(l.title)}</div>`).join('')}
   <div style="padding:12px;display:grid;gap:8px">${nq ? `<a class="btn s y" href="#/quiz/${id}">📝 اختبار الكورس</a>` : ''}${pg.pct === 100 && pg.total ? `<a class="btn s" href="#/cert/${id}">🏅 شهادة الإتمام</a>` : ''}</div></div>
@@ -265,17 +265,19 @@ async function learn(id, lid) {
 async function quiz(cid) {
   if (needLogin()) return;
   const { data: c } = await sb.from('courses').select('title').eq('id', cid).single();
-  const { data: qs } = await sb.from('quiz_questions').select('*').eq('course_id', cid).order('position');
+  const { data: qs } = await sb.from('quiz_questions').select('id,course_id,question,options,position,approved').eq('course_id', cid).order('position').order('id');
   const { data: at } = await sb.from('quiz_attempts').select('*').eq('student_id', me.id).eq('course_id', cid).order('created_at', { ascending: false }).limit(5);
   app.innerHTML = `<h2>اختبار: ${esc(c?.title)}</h2><div class="box"><form id="qf">${(qs || []).map((q, i) => `<div class="qq"><b>${i + 1}. ${esc(q.question)}</b>${(q.options || []).map((o, j) => `<label class="opt"><input type="radio" name="q${i}" value="${j}" style="width:auto;margin:0 0 0 8px"> ${esc(o)}</label>`).join('')}</div>`).join('') || '<p class="muted">لا توجد أسئلة.</p>'}
   ${(qs || []).length ? '<button class="btn">تسليم الإجابات</button>' : ''}</form><div id="qr"></div></div>
   ${(at || []).length ? `<div class="box"><h3>محاولاتك السابقة</h3>${at.map(a => `<div class="muted">${fmtDate(a.created_at)}: ${a.score}/${a.total}</div>`).join('')}</div>` : ''}<a class="btn o" href="#/learn/${cid}">رجوع للكورس</a>`;
   const f = $('#qf'); if (f) f.onsubmit = async e => {
-    e.preventDefault(); let sc = 0;
-    qs.forEach((q, i) => { const v = f.querySelector(`input[name=q${i}]:checked`); if (v && +v.value === q.answer) sc++; });
-    await sb.from('quiz_attempts').insert({ student_id: me.id, course_id: cid, score: sc, total: qs.length });
-    const pass = sc / qs.length >= 0.6;
-    $('#qr').innerHTML = `<div class="box" style="background:${pass ? '#e6f6ea' : '#fdecea'}"><h3>${pass ? '🎉 ممتاز!' : 'حاول مرة أخرى'}</h3><p>نتيجتك: ${sc} من ${qs.length}</p></div>`;
+    e.preventDefault();
+    const ans = qs.map((q, i) => { const v = f.querySelector(`input[name=q${i}]:checked`); return v ? +v.value : null; });
+    const { data: rs, error: re } = await sb.rpc('quiz_submit', { p_course: cid, p_answers: ans });
+    if (re || !rs || !rs[0]) return toast(re ? re.message : 'تعذر التسليم');
+    const sc = rs[0].score, tot = rs[0].total;
+    const pass = tot > 0 && sc / tot >= 0.6;
+    $('#qr').innerHTML = `<div class="box" style="background:${pass ? '#e6f6ea' : '#fdecea'}"><h3>${pass ? '🎉 ممتاز!' : 'حاول مرة أخرى'}</h3><p>نتيجتك: ${sc} من ${tot}</p></div>`;
   };
 }
 async function cert(cid) {
@@ -398,7 +400,8 @@ async function teacherDash(tid) {
 async function edit(id) {
   if (needLogin()) return;
   const { data: c } = await sb.from('courses').select('*').eq('id', id).single(); if (!c) { app.innerHTML = '<p>غير موجود</p>'; return; }
-  const [{ data: ls }, { data: qs }] = await Promise.all([sb.from('lessons').select('*').eq('course_id', id).order('position'), sb.from('quiz_questions').select('*').eq('course_id', id).order('position')]);
+  const [{ data: ls }, { data: qs }] = await Promise.all([sb.from('lessons').select('*').eq('course_id', id).order('position'), sb.from('quiz_questions').select('id,course_id,question,options,position,approved').eq('course_id', id).order('position')]);
+  if ((qs || []).length) { const { data: ak } = await sb.rpc('quiz_answers', { p_course: id }); const am = Object.fromEntries((ak || []).map(x => [x.id, x.answer])); qs.forEach(q => q.answer = am[q.id]); }
   const adm = me.role === 'admin';
   app.innerHTML = `<h1>تعديل الكورس</h1>${adm ? '' : '<div class="box" style="background:#fff4e5">أي درس أو فيديو أو صورة أو ملف أو سؤال تضيفه يظهر للطلاب بعد موافقة الأدمن فقط.</div>'}<div class="box"><label>العنوان</label><input id="t" value="${esc(c.title)}"><label>الوصف</label><textarea id="d" rows="4">${esc(c.description)}</textarea>
   <div class="two"><div><label>التصنيف</label><select id="ct">${cats.map(x => `<option value="${x.id}" ${x.id == c.category_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
@@ -605,7 +608,7 @@ async function sPage(kind) {
   }
   if (kind === 'courses') html = `<h1>كورساتي</h1>${rows.length ? `<div class="grid">${rows.map(({ c, pg }) => courseCard(c, `<div class="bar"><i style="width:${pg.pct}%"></i></div><span class="muted">${pg.pct}%</span>`, `#/learn/${c.id}`).replace('التفاصيل', 'تابع')).join('')}</div>` : '<p class="muted">لم تسجّل في أي كورس بعد.</p><a class="btn" href="#/courses">تصفح الكورسات</a>'}`;
   if (kind === 'lectures') { const out = []; const { data: allLs } = rows.length ? await sb.from('lessons').select('id,title,position,course_id').in('course_id', rows.map(r => r.c.id)).order('position') : { data: [] }; for (const r of rows) { const ls = (allLs || []).filter(l => l.course_id === r.c.id); out.push(`<div class="box"><h3>${esc(r.c.title)}</h3>${(ls || []).map((l, i) => `<div class="ls"><span style="flex:1">${r.pg.set.has(l.id) ? '✅' : '⭕'} ${i + 1}. ${esc(l.title)}</span><a class="btn s o" href="#/learn/${r.c.id}/${l.id}">مشاهدة</a></div>`).join('') || '<p class="muted">لا محاضرات بعد</p>'}</div>`); } html = `<h1>المحاضرات</h1>${out.join('') || '<p class="muted">سجّل في كورس لتظهر محاضراته هنا.</p>'}`; }
-  if (kind === 'exams') { const out = []; for (const r of rows) { const { count } = await sb.from('quiz_questions').select('*', { count: 'exact', head: true }).eq('course_id', r.c.id); if (count) out.push(`<tr><td>${esc(r.c.title)}</td><td>${count}</td><td>${at.filter(a => a.course_id === r.c.id).length}</td><td><a class="btn s" href="#/quiz/${r.c.id}">ابدأ الاختبار</a></td></tr>`); } html = `<h1>الامتحانات</h1>${tbl(['الكورس', 'عدد الأسئلة', 'محاولاتك', ''], out.join(''))}`; }
+  if (kind === 'exams') { const out = []; for (const r of rows) { const { count } = await sb.from('quiz_questions').select('id', { count: 'exact', head: true }).eq('course_id', r.c.id); if (count) out.push(`<tr><td>${esc(r.c.title)}</td><td>${count}</td><td>${at.filter(a => a.course_id === r.c.id).length}</td><td><a class="btn s" href="#/quiz/${r.c.id}">ابدأ الاختبار</a></td></tr>`); } html = `<h1>الامتحانات</h1>${tbl(['الكورس', 'عدد الأسئلة', 'محاولاتك', ''], out.join(''))}`; }
   if (kind === 'myexams') { const by = {}; at.forEach(a => { (by[a.course_id] = by[a.course_id] || []).push(a); }); html = `<h1>امتحاناتي</h1>${tbl(['الكورس', 'عدد المحاولات', 'أفضل نتيجة', 'آخر محاولة'], Object.entries(by).map(([k, v]) => `<tr><td>${esc(tt[k] || '')}</td><td>${v.length}</td><td>${Math.max(...v.map(a => Math.round(a.score / a.total * 100)))}%</td><td>${fmtDate(v[0].created_at)}</td></tr>`).join(''))}`; }
   if (kind === 'results') html = `<h1>نتائجي ودرجاتي</h1>${tbl(['الكورس', 'الدرجة', 'النسبة', 'النتيجة', 'التاريخ'], at.map(a => { const p = a.total ? Math.round(a.score / a.total * 100) : 0; return `<tr><td>${esc(tt[a.course_id] || '')}</td><td>${a.score}/${a.total}</td><td>${p}%</td><td>${p >= 60 ? '✅ ناجح' : '❌ لم تنجح'}</td><td>${fmtDate(a.created_at)}</td></tr>`; }).join(''))}`;
   if (kind === 'progress') html = `<h1>تقدمي الدراسي</h1>${tbl(['الكورس', 'المنجز', 'التقدم', ''], rows.map(({ c, pg }) => `<tr><td>${esc(c.title)}</td><td>${pg.done}/${pg.total}</td><td>${pctCls(pg.pct)} ${pg.pct}%</td><td><a class="btn s o" href="#/learn/${c.id}">متابعة</a></td></tr>`).join(''))}`;
