@@ -255,6 +255,7 @@ async function learn(id, lid) {
   <div class="box">${cur ? `<h3>${esc(cur.title)}</h3>${vidHtml(cur.video_url)}${cur.image_url ? prvImg(cur.image_url, 'max-width:100%;border-radius:12px;margin:8px 0') : ''}<p style="white-space:pre-wrap">${esc(cur.content)}</p>${cur.file_url ? `<p>${prvA(cur.file_url, 'btn o s', '📎 ' + esc(cur.file_name || 'تحميل الملف'))}</p>` : ''}
   <div class="row"><button class="btn ${done.has(cur.id) ? 'o' : ''}" id="dn">${done.has(cur.id) ? 'إلغاء الإكمال' : 'تم إكمال الدرس ✓'}</button>
   ${idx > 0 ? `<a class="btn o" href="#/learn/${id}/${ls[idx - 1].id}">السابق</a>` : ''}${idx < ls.length - 1 ? `<a class="btn o" href="#/learn/${id}/${ls[idx + 1].id}">التالي</a>` : ''}</div>` : '<p class="muted">لا دروس بعد.</p>'}</div></div>`;
+  if (cur) lessonComments(c, cur);
   $$('.ls[data-id]').forEach(e => e.onclick = () => location.hash = `#/learn/${id}/${e.dataset.id}`);
   const d = $('#dn'); if (d) d.onclick = async () => {
     if (done.has(cur.id)) await sb.from('lesson_progress').delete().eq('student_id', me.id).eq('lesson_id', cur.id);
@@ -700,3 +701,21 @@ async function route() {
 addEventListener('hashchange', route);
 const hasAuthToken = () => { try { return Object.keys(localStorage).some(k => k.indexOf('-auth-token') > -1); } catch (e) { return true; } };
 (async () => { const early = !hasAuthToken() && applyCachedSettings(); if (early) { footer(); header(); } try { await loadSettings(); await loadMe(); if (me && me.suspended) { await sb.auth.signOut(); me = null; toast('هذا الحساب موقوف، تواصل مع الإدارة'); } } catch (e) { console.error(e); } footer(); header(); route(); })();
+
+async function lessonComments(c, cur) {
+  const staff = me.role === 'admin' || c.teacher_id === me.id || (me.permissions && me.permissions.courses);
+  const host = document.createElement('div'); host.className = 'box'; host.id = 'lcm';
+  const box = $('.lay > .box:last-child'); if (!box) return; box.appendChild(host);
+  const load = async () => {
+    const { data, error } = await sb.rpc('lc_list', { p_lesson: cur.id });
+    if (error) { host.innerHTML = ''; return; }
+    const tops = (data || []).filter(x => !x.parent_id), rep = x => (data || []).filter(y => y.parent_id === x.id);
+    const one = (x, isRep) => `<div style="display:flex;gap:10px;margin:10px 0;${isRep ? 'margin-inline-start:34px' : ''}">${avatar(x, 34)}<div style="flex:1"><b>${esc(x.full_name || 'طالب')}</b>${x.role === 'teacher' ? ' <span class="tag">المدرس</span>' : x.role === 'admin' ? ' <span class="tag">الإدارة</span>' : ''} <span class="muted">${fmtDate(x.created_at)}</span><div style="white-space:pre-wrap">${esc(x.body)}</div><div class="row">${staff && !isRep ? `<button class="btn o s" data-lr="${x.id}">رد</button>` : ''}${x.user_id === me.id || staff ? `<button class="btn o s" data-lx="${x.id}">حذف</button>` : ''}</div><div data-rbox="${x.id}"></div></div></div>`;
+    host.innerHTML = `<h3>💬 الأسئلة والتعليقات</h3>${tops.map(x => one(x) + rep(x).map(r => one(r, true)).join('')).join('') || '<p class="muted">لا توجد أسئلة بعد. كن أول من يسأل.</p>'}${staff ? '' : `<textarea id="lcb" rows="3" maxlength="1000" placeholder="اكتب سؤالك أو تعليقك..."></textarea><div class="row"><button class="btn" id="lcs">إرسال</button></div>`}`;
+    const post = async (body, parent) => { if (!body.trim()) return toast('اكتب نصًا'); const { error } = await sb.from('lesson_comments').insert({ lesson_id: cur.id, course_id: c.id, user_id: me.id, parent_id: parent || null, body: body.trim() }); if (error) return toast('تعذّر الإرسال'); load(); };
+    const s = $('#lcs'); if (s) s.onclick = () => post($('#lcb').value);
+    $$('[data-lr]', host).forEach(b => b.onclick = () => { const r = host.querySelector(`[data-rbox="${b.dataset.lr}"]`); r.innerHTML = `<textarea rows="2" maxlength="1000" placeholder="اكتب ردك..."></textarea><div class="row"><button class="btn s">إرسال الرد</button></div>`; r.querySelector('button').onclick = () => post(r.querySelector('textarea').value, b.dataset.lr); });
+    $$('[data-lx]', host).forEach(b => b.onclick = async () => { if (!confirm('حذف هذا التعليق؟')) return; const { error } = await sb.from('lesson_comments').delete().eq('id', b.dataset.lx); if (error) return toast('تعذّر الحذف'); load(); });
+  };
+  load();
+}
