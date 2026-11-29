@@ -249,11 +249,14 @@ const pages = {
   },
   async courses() {
     const { data } = await sb.from('courses').select('*,profiles!teacher_id(full_name)').order('created_at', { ascending: false });
-    root.querySelector('#pg').innerHTML = `<div class="row"><h1 style="flex:1">الكورسات</h1><button class="btn y" id="nw">+ كورس جديد</button></div>${(data || []).map(c => `<div class="lrow"><div><b>${esc(c.title)}</b><div class="muted">${esc(c.profiles?.full_name || '')}</div></div><div><label>اسم المدرس المعروض</label><input data-id="${c.id}" data-k="instructor_name" value="${esc(c.instructor_name)}"></div>
-    <select data-id="${c.id}" data-k="status">${Object.entries(stAr).map(([k, v]) => `<option value="${k}" ${k === c.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    const { data: tchs } = await sb.from('profiles').select('id,full_name').eq('role', 'teacher').order('full_name');
+    const tOpts = c => { const l = tchs || []; const has = l.some(t => t.id === c.teacher_id); return (has ? '' : `<option value="${c.teacher_id}" selected>${esc(c.instructor_name || c.profiles?.full_name || '—')}</option>`) + l.map(t => `<option value="${t.id}" ${t.id === c.teacher_id ? 'selected' : ''}>${esc(t.full_name)}</option>`).join(''); };
+    root.querySelector('#pg').innerHTML = `<div class="row"><h1 style="flex:1">الكورسات</h1><button class="btn y" id="nw">+ كورس جديد</button></div>${(data || []).map(c => `<div class="lrow"><div><b>${esc(c.title)}</b><div class="muted">${esc(c.profiles?.full_name || '')}</div></div><div><label>اسم المدرس</label><select data-tsel="${c.id}">${tOpts(c)}</select></div>
+    <div><label>الحالة</label><select data-id="${c.id}" data-k="status">${Object.entries(stAr).map(([k, v]) => `<option value="${k}" ${k === c.status ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <label><input type="checkbox" data-id="${c.id}" data-k="featured" ${c.featured ? 'checked' : ''} style="width:auto;margin:0 0 0 6px">مميّز</label>
-    <div class="row"><a class="btn s" href="index.html#/edit/${c.id}">تعديل</a><button class="btn s r" data-rm="${c.id}">حذف</button></div></div>`).join('')}`;
+    <div class="row" style="flex-direction:column;align-items:stretch"><a class="btn s" href="index.html#/edit/${c.id}">تعديل</a><button class="btn s r" data-rm="${c.id}">حذف</button></div></div>`).join('')}`;
     $$('[data-id]').forEach(i => i.onchange = async () => { const v = i.type === 'checkbox' ? i.checked : i.value; const { error } = await sb.from('courses').update({ [i.dataset.k]: v }).eq('id', i.dataset.id); toast(error ? error.message : 'تم ✓'); });
+    $$('[data-tsel]').forEach(i => i.onchange = async () => { const t = (tchs || []).find(x => x.id === i.value); if (!t) return; const { error } = await sb.from('courses').update({ teacher_id: t.id, instructor_name: t.full_name }).eq('id', i.dataset.tsel); toast(error ? error.message : 'تم ✓'); });
     $$('[data-rm]').forEach(b => b.onclick = async () => { if (confirm('حذف الكورس؟')) { await sb.from('courses').delete().eq('id', b.dataset.rm); show('courses'); } });
     $('#nw').onclick = async () => { const { data: c, error } = await sb.from('courses').insert({ title: 'كورس جديد', teacher_id: me.id, instructor_name: me.full_name }).select().single(); if (error) toast(error.message); else location.href = `index.html#/edit/${c.id}`; };
   },
