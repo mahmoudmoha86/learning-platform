@@ -349,11 +349,19 @@ async function profilePage() {
   if (needLogin()) return;
   app.innerHTML = `<h1>حسابي</h1><div class="box narrow" style="max-width:520px"><div class="row">${avatar(me, 72)}<label class="btn o s">تغيير الصورة<input type="file" id="pf" accept="image/*" hidden></label></div>
   <label>الاسم</label><input id="pn" value="${esc(me.full_name)}"><label>البريد</label><input value="${esc(me.email)}" disabled><label>الهاتف</label><input id="pp" value="${esc(me.phone)}">
-  ${me.role === 'student' ? '' : `<label>المسمى (للمدرسين)</label><input id="pt" value="${esc(me.title)}"><label>نبذة</label><textarea id="pb" rows="3">${esc(me.bio)}</textarea>`}<button class="btn" id="ps">حفظ</button></div>
+  ${me.role === 'student' ? `<label>الصف (اختياري)</label><select id="pg"><option value="">بدون</option>${stages.map(st => `<optgroup label="${esc(st.name)}">${grades.filter(g => g.stage_id == st.id).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</optgroup>`).join('')}</select>` : `<label>المسمى (للمدرسين)</label><input id="pt" value="${esc(me.title)}"><label>نبذة</label><textarea id="pb" rows="3">${esc(me.bio)}</textarea>`}<button class="btn" id="ps">حفظ</button></div>
   <div class="box narrow" style="max-width:520px"><h3>تغيير كلمة المرور</h3><input id="np" type="password" placeholder="كلمة المرور الجديدة"><button class="btn o" id="pc">تغيير</button></div>`;
-  $('#ps').onclick = async () => { const { error } = await sb.from('profiles').update({ full_name: $('#pn').value, phone: $('#pp').value, ...($('#pt') ? { title: $('#pt').value, bio: $('#pb').value } : {}) }).eq('id', me.id); toast(error ? error.message : 'تم الحفظ'); await loadMe(); };
+  if ($('#pg')) sb.from('profiles').select('grade_id').eq('id', me.id).single().then(r => { if (r.data && r.data.grade_id) $('#pg').value = r.data.grade_id; });
+  $('#ps').onclick = async () => { const { error } = await sb.from('profiles').update({ full_name: $('#pn').value, phone: $('#pp').value, ...($('#pt') ? { title: $('#pt').value, bio: $('#pb').value } : {}), ...($('#pg') ? { grade_id: $('#pg').value ? +$('#pg').value : null } : {}) }).eq('id', me.id); toast(error ? error.message : 'تم الحفظ'); await loadMe(); };
   $('#pf').onchange = async e => { const u = await uploadImage(e.target.files[0], 'avatars'); if (u) { await sb.from('profiles').update({ avatar_url: u }).eq('id', me.id); await loadMe(); profilePage(); } };
   $('#pc').onclick = async () => { const p = $('#np').value; if (p.length < 6) return toast('6 أحرف على الأقل'); const { error } = await sb.auth.updateUser({ password: p }); toast(error ? error.message : 'تم تغيير كلمة المرور'); };
+}
+function suggest(cands, mineC, grade) {
+  const cat = new Set(mineC.map(c => c.category_id).filter(Boolean)), sub = new Set(mineC.map(c => c.subject_id).filter(Boolean)), tch = new Set(mineC.map(c => c.teacher_id).filter(Boolean)), gr = new Set(mineC.map(c => c.grade_id).filter(Boolean));
+  if (grade) gr.add(grade);
+  const rate = c => { const r = (c.reviews || []).map(x => x.rating); return r.length ? r.reduce((s, x) => s + x, 0) / r.length : 0; };
+  const sc = c => (sub.has(c.subject_id) ? 3 : 0) + (cat.has(c.category_id) ? 2 : 0) + (tch.has(c.teacher_id) ? 2 : 0) + (grade && c.grade_id === grade ? 3 : (c.grade_id && gr.has(c.grade_id) ? 1 : 0)) + rate(c) * 0.6 + (c.featured ? 1 : 0);
+  return cands.map((c, i) => ({ c, s: sc(c), i })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.c);
 }
 async function dashboard() {
   if (needLogin()) return;
@@ -365,8 +373,9 @@ async function dashboard() {
   const done = rows.filter(r => r.pg.pct === 100 && r.pg.total).length;
   const aq = (at || []).length ? Math.round((at.reduce((s, a) => s + a.score / a.total, 0) / at.length) * 100) : 0;
   const mine = new Set(rows.map(r => r.c.id));
-  const { data: sg } = await sb.from('courses').select(CSEL).eq('status', 'published').order('featured', { ascending: false }).limit(12);
-  const sug = (sg || []).filter(c => !mine.has(c.id)).slice(0, 6);
+  const { data: sg } = await sb.from('courses').select(CSEL).eq('status', 'published').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(100);
+  const { data: myp } = await sb.from('profiles').select('grade_id').eq('id', me.id).single();
+  const sug = suggest((sg || []).filter(c => !mine.has(c.id)), rows.map(r => r.c), myp && myp.grade_id).slice(0, 6);
   const cur = rows.filter(r => !(r.pg.pct === 100 && r.pg.total)), fin = rows.filter(r => r.pg.pct === 100 && r.pg.total);
   const empty = (m, t) => `<div class="emp"><div class="ei">🗂️</div><div><h3>${m}</h3><a class="btn" href="#/courses">${t}</a></div></div>`;
   const grid = (arr, f) => `<div class="grid">${arr.map(f).join('')}</div>`;
