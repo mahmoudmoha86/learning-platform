@@ -693,8 +693,8 @@ async function route() {
       case 'about': return await about();
       case 'contact': return await contact();
       case 'faq': return await faqPage();
-      case 'terms': return textPage('الشروط والأحكام', S.terms);
-      case 'privacy': return textPage('سياسة الخصوصية', S.privacy);
+      case 'terms': return legalPage('الشروط والأحكام', S.terms, false);
+      case 'privacy': return legalPage('سياسة الخصوصية', S.privacy, true);
       case 'admin': location.href = 'admin.html'; return;
       default: return await home();
     }
@@ -743,3 +743,12 @@ async function resetPage() {
   };
 }
 sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { location.hash = '#/reset'; }, 300); });
+
+function legalPage(title, body, priv) {
+  const c = S.contact || {}, nm = S.name || 'المنصة';
+  const paras = String(body || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const okE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c.email || '').trim()), okP = String(c.phone || '').replace(/\D/g, '').length >= 7, okW = String(c.whatsapp || '').replace(/\D/g, '').length >= 7, okT = /^[A-Za-z0-9_@:/.\-]{3,}$/.test(String(c.telegram || '').trim());
+  const lines = [okE ? `<p>✉️ <a href="mailto:${esc(c.email.trim())}">${esc(c.email.trim())}</a></p>` : '', okP ? `<p>📞 <span dir="ltr">${esc(c.phone)}</span></p>` : '', okW ? `<p>💬 واتساب: <span dir="ltr">${esc(c.whatsapp)}</span></p>` : '', okT ? `<p>✈️ تيليجرام: ${esc(String(c.telegram).trim())}</p>` : '', c.address && String(c.address).trim() ? `<p>📍 ${esc(c.address)}</p>` : ''].join('');
+  const data = priv ? `<div class="box"><h3>البيانات التي نجمعها</h3><ul><li>الاسم والبريد الإلكتروني ورقم الهاتف</li><li>الصف الدراسي والصورة الشخصية (اختياريان)</li><li>تقدمك في الدروس ونتائج الاختبارات والواجبات</li><li>الأسئلة والتعليقات وتذاكر الدعم والرسائل التي ترسلها لنا</li><li>بيانات الاشتراكات والمدفوعات التي تسجّلها الإدارة</li></ul><p class="muted">تُحفظ البيانات لدى مزوّد خدمة قواعد البيانات الذي تعتمد عليه المنصة.</p></div>` : '';
+  app.innerHTML = `<h1>${esc(title)}</h1><p class="muted">${esc(nm)}</p><div class="box">${paras.map(x => `<p>${esc(x)}</p>`).join('') || '<p class="muted">لم تتم إضافة النص بعد.</p>'}</div>${data}<div class="box"><h3>للتواصل معنا</h3>${lines}<p><a href="#/contact">صفحة اتصل بنا</a></p></div>`;
+}
