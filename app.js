@@ -198,7 +198,7 @@ async function course(id) {
   <h1>${esc(c.title)}</h1><p>${esc(c.description)}</p>
   <div class="muted">${(rv || []).length ? `<span class="stars">${stars(r)}</span> ${r.toFixed(1)} (${rv.length} تقييم) · ` : ''}${(ls || []).length} درس${c.duration ? ' · ⏱ ' + esc(c.duration) : ''}</div>
   <p class="muted">المدرس: ${c.profiles ? `<a href="#/instructor/${c.profiles.id}">${esc(c.profiles.full_name)}</a>` : esc(c.instructor_name || 'فريق المنصة')}</p>
-  ${!access ? `<div class="box" style="background:#fff4e5"><b>🔒 الكورس مدفوع</b><p class="muted">فعّل اشتراكك مع الإدارة للوصول لكل دروس الكورس.</p><a class="btn" href="#/contact">تواصل مع الإدارة</a></div>` : enr ? `<a class="btn" href="#/learn/${id}">تابع التعلّم</a>` : `<button class="btn y" id="en">${+c.price > 0 ? 'ابدأ الكورس' : 'سجّل في الكورس مجانًا'}</button>`}</div></div>
+  ${!access ? `<div class="box" style="background:#fff4e5"><b>🔒 الكورس مدفوع</b><p class="muted">فعّل اشتراكك مع الإدارة للوصول لكل دروس الكورس.</p><div class="row"><button class="btn y" id="rqs">طلب اشتراك</button><a class="btn o" href="#/contact">تواصل مع الإدارة</a></div></div>` : enr ? `<a class="btn" href="#/learn/${id}">تابع التعلّم</a>` : `<button class="btn y" id="en">${+c.price > 0 ? 'ابدأ الكورس' : 'سجّل في الكورس مجانًا'}</button>`}</div></div>
   ${c.outcomes ? `<div class="box"><h3>ماذا ستتعلم؟</h3><ul class="chk">${c.outcomes.split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${(() => { const pvu = c.preview_url || ((ls || []).find(l => l.video_url) || {}).video_url; return pvu ? `<div class="box"><h3>معاينة الكورس</h3>${vidHtml(pvu)}</div>` : ''; })()}
   ${access ? `<div class="box"><h3>محتوى الكورس (${(ls || []).length} درس)</h3>${(ls || []).map((l, i) => `<div class="ls">${i + 1}. ${esc(l.title)}</div>`).join('') || '<p class="muted">لا دروس بعد.</p>'}</div>` : ''}
@@ -207,6 +207,15 @@ async function course(id) {
   ${enr ? `<div class="rform"><label>تقييمك</label><select id="rt">${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${mine && mine.rating === n ? 'selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select><textarea id="rc" rows="2" placeholder="اكتب رأيك">${esc(mine?.comment || '')}</textarea><button class="btn s" id="rs">${mine ? 'تحديث تقييمي' : 'إرسال التقييم'}</button></div>` : ''}
   ${(rv || []).map(x => `<div class="rv">${avatar(x.profiles, 36)}<div><b>${esc(x.profiles?.full_name || '')}</b> <span class="stars">${stars(x.rating)}</span><p>${esc(x.comment)}</p></div></div>`).join('') || '<p class="muted">لا توجد تقييمات بعد.</p>'}</div>
   ${(rel || []).length ? `<h2 class="sec">كورسات مشابهة</h2><div class="grid">${rel.map(x => courseCard(x)).join('')}</div>` : ''}`;
+  const rq = $('#rqs'); if (rq) rq.onclick = async () => {
+    if (!me) { location.hash = '#/login'; return; }
+    rq.disabled = true; const subj = 'طلب اشتراك: ' + c.title;
+    const { data: ex } = await sb.from('tickets').select('id').eq('user_id', me.id).eq('subject', subj).neq('status', 'closed').limit(1);
+    if (ex && ex.length) { toast('لديك طلب مفتوح لهذا الكورس'); location.hash = '#/support/' + ex[0].id; return; }
+    const { data, error } = await sb.rpc('ticket_new', { p_subject: subj, p_body: 'أرغب في الاشتراك في كورس "' + c.title + '" (' + c.price + ' ج.م). برجاء تفعيل الاشتراك.' });
+    if (error) { rq.disabled = false; return toast('تعذّر إرسال الطلب'); }
+    toast('تم إرسال طلبك، هنرد عليك من هنا'); location.hash = '#/support/' + data;
+  };
   const b = $('#en'); if (b) b.onclick = async () => {
     if (!me) { location.hash = '#/login'; return; }
     if (me.role !== 'student') { toast('التسجيل في الكورسات للطلاب فقط'); return; }
