@@ -153,8 +153,8 @@ function lpTop() {
   const cs = [...box.querySelectorAll('.tpc')], n = cs.length; let cur = 0;
   const draw = () => {
     cs.forEach((c, i) => { let d = ((i - cur) % n + n) % n; if (d > n / 2) d -= n; const ad = Math.abs(d);
-      c.style.transform = ad > 1 ? 'translateX(' + (d * 120) + 'px) scale(.6)' : 'translateX(' + (d * 190) + 'px) scale(' + (ad ? .82 : 1) + ') rotateY(' + (-d * 22) + 'deg)';
-      c.style.zIndex = 3 - ad; c.style.opacity = ad > 1 ? 0 : (ad ? .75 : 1); c.style.pointerEvents = ad > 1 ? 'none' : 'auto'; });
+      c.style.transform = ad > 2 ? 'translateX(' + (d * 120) + 'px) scale(.5)' : 'translateX(' + (d * (ad === 2 ? 150 : 185)) + 'px) scale(' + [1, .86, .72][ad] + ') rotateY(' + (-d * 22) + 'deg)';
+      c.style.zIndex = 5 - ad; c.style.opacity = ad > 2 ? 0 : [1, .85, .6][ad]; c.style.pointerEvents = ad > 2 ? 'none' : 'auto'; });
     const k = document.getElementById('tpk'); if (k) k.textContent = (cur + 1) + ' من ' + n;
     document.querySelectorAll('#tpd i').forEach((x, i) => x.classList.toggle('on', i === cur));
   };
