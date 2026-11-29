@@ -140,6 +140,29 @@ async function home(q) {
   };
   app.innerHTML = (prev ? '<div class="box" style="background:#fff7e0;border-color:#f5b800;text-align:center">👁️ معاينة المسودة، الزوار لا يرون هذه التغييرات إلا بعد النشر</div>' : '') + secs.map(k => R[k] ? R[k]() : '').join('');
   const hx = $('#hx'); if (hx) { if (me) { $('#hn').value = me.full_name || ''; $('#he').value = me.email || ''; } hx.onclick = async () => { if (!$('#hn').value.trim() || !$('#hb').value.trim()) return toast('اكتب الاسم والرسالة'); hx.disabled = true; const { error } = await sb.from('messages').insert({ name: $('#hn').value, email: $('#he').value, subject: $('#hs').value, body: $('#hb').value }); hx.disabled = false; if (error) return toast('تعذر الإرسال، حاول مرة أخرى'); toast('تم إرسال رسالتك ✓'); ['hs', 'hb'].forEach(i => $('#' + i).value = ''); }; }
+  lpFx(prev);
+}
+let lpIO = null;
+function lpFx(prev) {
+  try {
+    if (prev || !window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (lpIO) lpIO.disconnect();
+    const hero = document.querySelector('.hero3');
+    if (hero) {
+      const w = document.createElement('div'); w.className = 'fxs'; w.setAttribute('aria-hidden', 'true');
+      const sh = [[8, 12, 46, 'c', 0], [14, 78, 30, 's', 2], [6, 30, 70, 'l', 1], [10, 88, 20, 'c', 3], [5, 55, 12, 's', 4], [12, 6, 82, 'l', 2], [7, 92, 64, 'c', 5], [9, 44, 90, 's', 1]];
+      w.innerHTML = sh.map(a => `<i class="${a[3]}" style="width:${a[3] === 'l' ? a[0] * 4 : a[0] * 2}px;height:${a[3] === 'l' ? 2 : a[0] * 2}px;top:${a[1]}%;left:${a[2]}%;animation-delay:-${a[4] * 2}s;animation-duration:${9 + a[4] * 2}s"></i>`).join('');
+      hero.insertBefore(w, hero.firstChild);
+      const h1 = hero.querySelector('h1'); if (h1) h1.classList.add('fx-title');
+      const pill = hero.querySelector('.pill');
+      if (pill) { const m = pill.textContent.match(/\d+/); if (m) { const n = +m[0], t0 = performance.now(), base = pill.textContent; const tick = t => { const k = Math.min(1, (t - t0) / 1100); pill.textContent = base.replace(/\d+/, Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(tick); }; pill.textContent = base.replace(/\d+/, '0'); requestAnimationFrame(tick); } }
+    }
+    document.querySelectorAll('#app .card, #app .ft, #app .btn, #app .tcard, #app .fq').forEach(e => e.classList.add('fxe'));
+    if (!('IntersectionObserver' in window)) return;
+    const items = [...document.querySelectorAll('#app .sec, #app .g4>*, #app .g3>*, #app .grid3>*, #app .grid>*, #app .lcw>*, #app .cta, #app .lp-ban>*')];
+    lpIO = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { const e = en.target; lpIO.unobserve(e); const i = items.indexOf(e); e.style.transitionDelay = ((i % 4) * 70) + 'ms'; e.classList.add('fx-in'); setTimeout(() => { e.classList.remove('fx-r', 'fx-in'); e.style.transitionDelay = ''; }, 1000 + (i % 4) * 70); } }), { threshold: 0.08 });
+    items.forEach(e => { if (hero && hero.contains(e)) return; e.classList.add('fx-r'); lpIO.observe(e); });
+  } catch (e) { }
 }
 async function courses(q) {
   const p = new URLSearchParams(q || ''); const cat = p.get('cat') || '', s = p.get('s') || '', lv = p.get('lv') || '', so = p.get('so') || 'new', gr = p.get('gr') || '', sj = p.get('sj') || '', st = p.get('st') || '', pr = p.get('pr') || '';

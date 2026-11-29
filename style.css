@@ -153,3 +153,22 @@ header .auth .btn:not(.g):not(.o):not(.s){background:#7a1424;box-shadow:0 4px 12
 .mdl{position:fixed;inset:0;background:rgba(20,0,0,.5);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
 .mdb{background:#fff;border-radius:16px;padding:22px;width:min(640px,100%);position:relative;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .mdb h2{margin-top:0;color:var(--p2)}.mdx{position:absolute;top:10px;left:12px;border:0;background:#f2f4f7;border-radius:50%;width:32px;height:32px;cursor:pointer}
+
+/* visitor home motion (additions only) */
+@media (prefers-reduced-motion:no-preference){
+.fxs{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0!important}
+.hero3 .fxs{position:absolute}
+.fxs i{position:absolute;display:block;background:rgba(255,255,255,.14);animation:fxf 10s ease-in-out infinite;will-change:transform}
+.fxs i.c{border-radius:50%}.fxs i.s{border-radius:6px;transform:rotate(20deg)}.fxs i.l{border-radius:2px;background:rgba(255,255,255,.22)}
+@keyframes fxf{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(14px,-22px,0) rotate(25deg)}}
+.fx-title{background:linear-gradient(100deg,#fff 0,#fff 42%,#ffd6d6 50%,#fff 58%,#fff 100%) 130% 0/250% 100% no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:fxt 5s ease-in-out 1s infinite}
+@keyframes fxt{0%{background-position:130% 0}40%,100%{background-position:-30% 0}}
+.fx-r{opacity:0;translate:0 22px;transition:opacity .6s ease,translate .6s ease,transform .2s,box-shadow .2s}
+.fx-r.fx-in{opacity:1;translate:0 0}
+.fxe{transition:transform .2s,box-shadow .2s,background .2s}
+.fxe.btn,.fxe.tcard,.fxe.card,.fxe.ft,.fxe.fq{position:relative;overflow:hidden}
+.fxe::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);opacity:0;pointer-events:none;transition:none}
+.fxe:hover::after{opacity:1;left:130%;transition:left .7s ease}
+.fxe.btn:hover,.fxe.ft:hover,.fxe.tcard:hover{transform:translateY(-3px)}
+.fxe.ft:hover,.fxe.tcard:hover{box-shadow:0 10px 24px rgba(90,0,0,.18)}
+}
