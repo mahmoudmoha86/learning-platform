@@ -88,7 +88,10 @@ const LP_SECS = ['hero', 'banners', 'courses', 'teachers', 'features', 'reviews'
 async function home(q) {
   const cnt = async (t, f) => { let qq = sb.from(t).select('id', { count: 'exact', head: true }); if (f) qq = qq.eq(...f); return (await qq).count || 0; };
   let L = LND, prev = false;
-  if (/preview=1/.test(q || '') && me && (me.role === 'admin' || me.role === 'supervisor')) { const { data } = await sb.from('site_settings').select('value').eq('key', 'landing_draft').maybeSingle(); if (data) { L = data.value; prev = true; } }
+  if (/preview=1/.test(q || '')) {
+    if (me && (me.role === 'admin' || me.role === 'supervisor')) { const { data } = await sb.from('site_settings').select('value').eq('key', 'landing_draft').maybeSingle(); if (data) { L = data.value; prev = true; } }
+    else setTimeout(() => toast('سجّل الدخول كأدمن على هذا الموقع لعرض المسودة'), 900);
+  }
   L = L || { hero: { show: true, title: S.hero_title, subtitle: S.hero_subtitle, cta: S.hero_cta, tracks: S.tracks }, design: {} };
   const H = L.hero || {}, D = L.design || {};
   const shown = a => (a || []).filter(x => x.show !== false);
