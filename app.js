@@ -100,7 +100,7 @@ async function home(q) {
   const cids = shown(L.courses).map(x => x.id), tl = shown(L.teachers);
   const [crs, tch, par, nc] = await Promise.all([
     cids.length && secs.includes('courses') ? sb.from('courses').select(CSEL).eq('status', 'published').in('id', cids) : { data: [] },
-    tl.length && secs.includes('teachers') ? sb.from('profiles').select(PCOLS).in('id', tl.map(x => x.id)) : { data: [] },
+    tl.length && secs.includes('teachers') ? sb.from('staff_public').select(TCOLS).in('id', tl.map(x => x.id)) : { data: [] },
     secs.includes('partners') ? sb.from('partners').select('*').order('position') : { data: [] },
     cnt('courses', ['status', 'published'])]);
   applyDesign(D); applySeo(L.seo);
@@ -489,11 +489,11 @@ async function edit(id, lid) {
   $('#aq').onclick = async () => { const o = [0, 1, 2, 3].map(i => $('#o' + i).value.trim()).filter(Boolean); if (!$('#qt').value || o.length < 2) return toast('اكتب السؤال واختيارين على الأقل'); const a = +$('#qa').value; if (a >= o.length) return toast('رقم الإجابة غير صحيح'); const { error } = await sb.from('quiz_questions').insert({ course_id: id, question: $('#qt').value, options: o, answer: a, position: (qs || []).length + 1 }); error ? toast(error.message) : edit(id); };
 }
 async function instructors() {
-  const { data } = await sb.from('profiles').select(PCOLS).eq('role', 'teacher').eq('suspended', false).eq('approved', true);
+  const { data } = await sb.from('staff_public').select(TCOLS).eq('role', 'teacher');
   app.innerHTML = `<h1>المدرسون</h1><div class="grid">${(data || []).map(t => `<a class="card" href="#/instructor/${t.id}"><div class="bd" style="align-items:center;text-align:center">${avatar(t, 80)}<b>${esc(t.full_name)}</b><span class="muted">${esc(t.title || 'مدرس')}</span><p class="muted">${esc((t.bio || '').slice(0, 90))}</p></div></a>`).join('') || '<p class="muted">لا يوجد مدرسون بعد.</p>'}</div>`;
 }
 async function instructor(id) {
-  const { data: t } = await sb.from('profiles').select(PCOLS).eq('id', id).single();
+  const { data: t } = await sb.from('staff_public').select(TCOLS).eq('id', id).single();
   const { data: cs } = await sb.from('courses').select(CSEL).eq('teacher_id', id).eq('status', 'published');
   if (!t) { app.innerHTML = '<p>غير موجود</p>'; return; }
   app.innerHTML = `<div class="box row">${avatar(t, 96)}<div><h1 style="margin:0">${esc(t.full_name)}</h1><div class="muted">${esc(t.title || 'مدرس')}</div><p>${esc(t.bio)}</p></div></div><h2 class="sec">كورسات المدرس</h2><div class="grid">${(cs || []).map(c => courseCard(c)).join('') || '<p class="muted">لا كورسات منشورة بعد.</p>'}</div>`;
